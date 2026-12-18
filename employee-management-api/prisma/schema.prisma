@@ -1,0 +1,158 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  role         String   // 'admin', 'special_employee', 'employee', 'intern'
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  employee         Employee?
+  
+  // Relationships back to Task and Attendance
+  assignedTasks    Task[]       @relation("TaskAssigner")
+  markedAttendance Attendance[]
+  reads  AnnouncementRead[] 
+}
+
+model Employee {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  fullName        String
+  roleTitle       String   
+  department      String   
+  email           String?
+  phone           String?
+  photoUrl        String?
+  joinDate        DateTime?
+  personalEmail   String?
+ 
+  documents   Document[]
+  reportingToId   String?
+  reportingTo     Employee?  @relation("EmployeeManager", fields: [reportingToId], references: [id])
+  subordinates    Employee[] @relation("EmployeeManager")
+
+  isIntern        Boolean    @default(false)
+  mentorId        String?
+  mentor          Employee?  @relation("EmployeeMentor", fields: [mentorId], references: [id])
+  mentees         Employee[] @relation("EmployeeMentor")
+  college         String?
+  internshipStart DateTime?
+  internshipEnd   DateTime?
+
+  user            User       @relation(fields: [userId], references: [id])
+  assignedTasks   Task[]     @relation("EmployeeTasks")
+  attendance      Attendance[]
+  givenReviews    TaskReview[] 
+  workLogs WorkLog[]
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  
+ requests    EmployeeRequest[] 
+}
+
+model Task {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  
+  assignedToId String
+  assignedTo   Employee @relation("EmployeeTasks", fields: [assignedToId], references: [id])
+  
+  assignedById String
+  assignedBy   User     @relation("TaskAssigner", fields: [assignedById], references: [id])
+  
+  priority    String   @default("medium") 
+  dueDate     DateTime?
+  status      String   @default("pending") 
+    reviews     TaskReview[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Attendance {
+  id         String   @id @default(uuid())
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  
+  date       DateTime @db.Date 
+  checkIn    DateTime?
+  checkOut   DateTime?
+  status     String   @default("present") 
+  
+  markedById String   
+  markedBy   User     @relation(fields: [markedById], references: [id])
+  notes      String?
+  
+  createdAt  DateTime @default(now())
+
+  @@unique([employeeId, date])
+}
+model TaskReview {
+  id           String   @id @default(uuid())
+  taskId       String
+  task         Task     @relation(fields: [taskId], references: [id])
+  reviewedById String
+  reviewedBy   Employee @relation(fields: [reviewedById], references: [id])
+  reviewNote   String?
+  rating       Int?
+  createdAt    DateTime @default(now())
+}
+model EmployeeRequest {
+  id          String   @id @default(uuid())
+  employeeId  String
+  employee    Employee @relation(fields: [employeeId], references: [id])
+  type        String   // 'leave' or 'wfh'
+  startDate   DateTime
+  endDate     DateTime
+  reason      String
+  status      String   @default("pending") // 'pending', 'approved', 'rejected'
+  createdAt   DateTime @default(now())
+}
+model WorkLog {
+  id           String   @id @default(uuid())
+  employeeId   String
+  employee     Employee @relation(fields: [employeeId], references: [id])
+  date         DateTime @default(now())
+  description  String
+  imageBase64  String?
+  status       String   @default("pending")
+  createdAt    DateTime @default(now())
+}
+model Announcement {
+  id        String   @id @default(uuid())
+  title     String
+  content   String
+  date      DateTime 
+   time      String? 
+  type      String   @default("notice")
+  isHoliday Boolean  @default(false) 
+  createdAt DateTime @default(now())
+  readBy  AnnouncementRead[]
+}
+model AnnouncementRead {
+  id             String       @id @default(uuid())
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@unique([announcementId, userId])
+}
+model Document {
+  id         String   @id @default(uuid())
+  name       String   // e.g., "Offer Letter.pdf"
+  type       String   // 'offer' | 'payslip'
+  fileData   String   // Base64 string of the PDF
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  uploadedAt DateTime @default(now())
+}
