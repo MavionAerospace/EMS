@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
 import axios from 'axios';
-import { Bell, Calendar, Trash2, Plus, Sparkles, Clock, Briefcase, X, AlertTriangle } from 'lucide-react';
+import { Bell, Calendar, Trash2, Plus, Sparkles, Clock, Briefcase, AlertTriangle } from 'lucide-react';
 
 export default function Announcements() {
   const { token, user } = useAuth();

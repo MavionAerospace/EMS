@@ -15,12 +15,11 @@ import {
   ClipboardList,
   Sparkles
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+
 
 export default function EmployeeDashboard() {
   const { token, user } = useAuth();
-  const navigate = useNavigate();
-const [todayHoliday, setTodayHoliday] = useState<any>(null);
+const [todayHoliday] = useState<any>(null);
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [attendanceStatus, setAttendanceStatus] = useState<string | null>(null);

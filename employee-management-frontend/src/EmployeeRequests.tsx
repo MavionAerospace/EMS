@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
 import axios from 'axios';
-import { CheckCircle, Send, CalendarDays, FileText } from 'lucide-react';
+import { CheckCircle, Send,  FileText } from 'lucide-react';
 
 export default function EmployeeRequests() {
   const { token } = useAuth();

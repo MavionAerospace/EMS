@@ -3,7 +3,7 @@ import { useAuth } from './AuthContext';
 import Layout from './Layout';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Briefcase, Calendar, FileText, AlertCircle, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Briefcase,  AlertCircle, CheckCircle } from 'lucide-react';
 
 export default function AssignTask() {
   const { token } = useAuth();

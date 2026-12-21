@@ -18,7 +18,7 @@ export default function Attendance() {
   const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
   const [rangeData, setRangeData] = useState<any[]>([]);
   
-  const [loading, setLoading] = useState(false);
+  const [_loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
   // Fetch Daily Data
