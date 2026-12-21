@@ -11,9 +11,12 @@ async function bootstrap() {
   app.use(urlencoded({ extended: true, limit: '50mb' }));
 
 app.enableCors({
-    origin: ['http://localhost:5173', 'https://your-frontend-url.vercel.app'],
-    credentials: true,
-  });
+  origin: [
+    'http://localhost:5173',
+    'https://ems-frontend-rust-eight.vercel.app',
+  ],
+  credentials: true,
+});
 
   await app.init();
   appHandler = app.getHttpAdapter().getInstance();
