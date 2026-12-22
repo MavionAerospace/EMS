@@ -114,126 +114,158 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Top Row: Main Stats */}
+      {/* Top Row: Main Stats (Colorful Gradient Cards) */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-5 mb-6">
-        <div className="bg-white/65 backdrop-blur-xl rounded-2xl p-5 shadow-xl border border-white/50 hover:bg-white/75 hover:-translate-y-1 transition-all duration-300 relative overflow-hidden">
-          <div className="absolute -right-10 -top-10 w-32 h-32 rounded-full bg-orange-400/20 blur-2xl pointer-events-none" />
+        
+        {/* Total Employees - Orange */}
+        <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-orange-400 to-amber-600 text-white">
+          <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
+            <Users className="w-28 h-28" />
+          </div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-slate-600">Total Employees</span>
-              <Users className="w-5 h-5 text-orange-500" />
+              <span className="text-sm font-bold text-orange-100">Total Employees</span>
+              <Users className="w-5 h-5 text-white" />
             </div>
-            <p className="text-4xl font-bold text-slate-900">{data.totalEmployees}</p>
-            <Link to="/admin/employees-list" className="mt-4 inline-block text-xs font-bold text-orange-600 hover:text-orange-800 hover:underline">
+            <p className="text-4xl font-bold text-white">{data.totalEmployees}</p>
+            <Link to="/admin/employees-list" className="mt-4 inline-block text-xs font-bold text-white/90 hover:text-white hover:underline">
               View List →
             </Link>
           </div>
         </div>
 
-        <div className="bg-white/65 backdrop-blur-xl rounded-2xl p-5 shadow-xl border border-white/50 hover:bg-white/75 hover:-translate-y-1 transition-all duration-300 relative overflow-hidden">
-          <div className="absolute -right-10 -top-10 w-32 h-32 rounded-full bg-blue-400/20 blur-2xl pointer-events-none" />
+        {/* Total Interns - Indigo */}
+        <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-indigo-500 to-blue-600 text-white">
+          <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
+            <Briefcase className="w-28 h-28" />
+          </div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-slate-600">Total Interns</span>
-              <Briefcase className="w-5 h-5 text-blue-500" />
+              <span className="text-sm font-bold text-indigo-100">Total Interns</span>
+              <Briefcase className="w-5 h-5 text-white" />
             </div>
-            <p className="text-4xl font-bold text-slate-900">{data.totalInterns}</p>
+            <p className="text-4xl font-bold text-white">{data.totalInterns}</p>
           </div>
         </div>
 
-        <div className="bg-white/65 backdrop-blur-xl rounded-2xl p-5 shadow-xl border border-white/50 hover:bg-white/75 hover:-translate-y-1 transition-all duration-300 relative overflow-hidden">
-          <div className="absolute -right-10 -top-10 w-32 h-32 rounded-full bg-purple-400/20 blur-2xl pointer-events-none" />
+        {/* Departments - Purple */}
+        <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-purple-500 to-pink-600 text-white">
+          <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
+            <ClipboardList className="w-28 h-28" />
+          </div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-slate-600">Departments</span>
-              <ClipboardList className="w-5 h-5 text-purple-500" />
+              <span className="text-sm font-bold text-purple-100">Departments</span>
+              <ClipboardList className="w-5 h-5 text-white" />
             </div>
-            <p className="text-4xl font-bold text-slate-900">6</p>
+            <p className="text-4xl font-bold text-white">6</p>
           </div>
         </div>
 
-        <div className="bg-white/65 backdrop-blur-xl rounded-2xl p-5 shadow-xl border border-white/50 hover:bg-white/75 hover:-translate-y-1 transition-all duration-300 relative overflow-hidden">
-          <div className="absolute -right-10 -top-10 w-32 h-32 rounded-full bg-teal-400/20 blur-2xl pointer-events-none" />
+        {/* Total Tasks - Teal */}
+        <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-teal-400 to-emerald-600 text-white">
+          <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
+            <FileText className="w-28 h-28" />
+          </div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-slate-600">Total Tasks</span>
-              <FileText className="w-5 h-5 text-teal-500" />
+              <span className="text-sm font-bold text-teal-100">Total Tasks</span>
+              <FileText className="w-5 h-5 text-white" />
             </div>
-            <p className="text-4xl font-bold text-slate-900">{data.totalTasks}</p>
+            <p className="text-4xl font-bold text-white">{data.totalTasks}</p>
           </div>
         </div>
       </div>
 
-      {/* Second Row: Detailed Stats */}
+      {/* Second Row: Detailed Stats (Colorful Gradient Cards) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
         
-        {/* 1. Attendance Today with Pending Count */}
-        <div className="bg-white/65 backdrop-blur-xl rounded-2xl p-5 shadow-xl border border-white/50 hover:bg-white/75 hover:-translate-y-1 transition-all duration-300">
-          <div className="flex justify-between items-start mb-2">
-            <p className="text-sm font-bold text-slate-600">Attendance Today</p>
-            <div className="p-2 bg-green-100 rounded-lg"><CheckCircle className="w-5 h-5 text-green-600" /></div>
+        {/* 1. Attendance Today - Green */}
+        <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-green-500 to-emerald-600 text-white">
+          <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
+            <CheckCircle className="w-28 h-28" />
           </div>
-          <p className="text-3xl font-bold text-green-600">{data.presentToday || 0} <span className="text-sm font-medium text-slate-500">Checked In</span></p>
-          
-          <div className="mt-2 flex items-center justify-between">
-            <span className="text-xs font-bold text-orange-600 bg-orange-100 px-2 py-1 rounded-full">
-              {data.pendingAttendanceToday || 0} Pending Approval
-            </span>
-            <Link to="/attendance" className="text-xs font-bold text-slate-500 hover:text-orange-600">View →</Link>
-          </div>
-        </div>
-
-        {/* 2. Leave / WFH / Absent Breakdown */}
-        <div className="bg-white/65 backdrop-blur-xl rounded-2xl p-5 shadow-xl border border-white/50 hover:bg-white/75 hover:-translate-y-1 transition-all duration-300">
-          <div className="flex justify-between items-start mb-2">
-            <p className="text-sm font-bold text-slate-600">Today's Breakdown</p>
-            <div className="p-2 bg-orange-100 rounded-lg"><Calendar className="w-5 h-5 text-orange-600" /></div>
-          </div>
-          <div className="flex items-center justify-between mt-2">
-            <div className="text-center">
-              <p className="text-xl font-bold text-yellow-600">{todayStats.leave}</p>
-              <p className="text-[10px] font-bold text-slate-500 uppercase">Leave</p>
+          <div className="relative z-10">
+            <div className="flex justify-between items-start mb-2">
+              <p className="text-sm font-bold text-green-100">Attendance Today</p>
+              <div className="p-2 bg-white/20 rounded-lg"><CheckCircle className="w-5 h-5 text-white" /></div>
             </div>
-            <div className="text-center">
-              <p className="text-xl font-bold text-blue-600">{todayStats.wfh}</p>
-              <p className="text-[10px] font-bold text-slate-500 uppercase">WFH</p>
-            </div>
-            <div className="text-center">
-              <p className="text-xl font-bold text-red-600">{todayStats.absent}</p>
-              <p className="text-[10px] font-bold text-slate-500 uppercase">Absent</p>
+            <p className="text-3xl font-bold text-white">{data.presentToday || 0} <span className="text-sm font-medium text-green-100">Checked In</span></p>
+            <div className="mt-2 flex items-center justify-between">
+              <span className="text-xs font-bold text-white bg-white/20 px-2 py-1 rounded-full">
+                {data.pendingAttendanceToday || 0} Pending Approval
+              </span>
+              <Link to="/attendance" className="text-xs font-bold text-white/90 hover:text-white">View →</Link>
             </div>
           </div>
         </div>
 
-        {/* 3. Tasks Pending Approval */}
-        <div className="bg-white/65 backdrop-blur-xl rounded-2xl p-5 shadow-xl border border-white/50 hover:bg-white/75 hover:-translate-y-1 transition-all duration-300">
-          <div className="flex justify-between items-start mb-2">
-            <p className="text-sm font-bold text-slate-600">Tasks Pending</p>
-            <div className="p-2 bg-orange-100 rounded-lg"><Clock className="w-5 h-5 text-orange-600" /></div>
+        {/* 2. Leave / WFH / Absent Breakdown - Orange */}
+        <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-amber-500 to-orange-600 text-white">
+          <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
+            <Calendar className="w-28 h-28" />
           </div>
-          <p className="text-3xl font-bold text-orange-600">{pendingTasksCount}</p>
-          <div className="mt-2 text-right">
-            <span className="text-xs font-bold text-slate-500">Needs Approval</span>
+          <div className="relative z-10">
+            <div className="flex justify-between items-start mb-2">
+              <p className="text-sm font-bold text-orange-100">Today's Breakdown</p>
+              <div className="p-2 bg-white/20 rounded-lg"><Calendar className="w-5 h-5 text-white" /></div>
+            </div>
+            <div className="flex items-center justify-between mt-2">
+              <div className="text-center">
+                <p className="text-xl font-bold text-white">{todayStats.leave}</p>
+                <p className="text-[10px] font-bold text-orange-100 uppercase">Leave</p>
+              </div>
+              <div className="text-center">
+                <p className="text-xl font-bold text-white">{todayStats.wfh}</p>
+                <p className="text-[10px] font-bold text-orange-100 uppercase">WFH</p>
+              </div>
+              <div className="text-center">
+                <p className="text-xl font-bold text-white">{todayStats.absent}</p>
+                <p className="text-[10px] font-bold text-orange-100 uppercase">Absent</p>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* 4. Pending EOD Reports */}
+        {/* 3. Tasks Pending Approval - Red/Rose */}
+        <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-rose-500 to-red-600 text-white">
+          <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
+            <Clock className="w-28 h-28" />
+          </div>
+          <div className="relative z-10">
+            <div className="flex justify-between items-start mb-2">
+              <p className="text-sm font-bold text-rose-100">Tasks Pending</p>
+              <div className="p-2 bg-white/20 rounded-lg"><Clock className="w-5 h-5 text-white" /></div>
+            </div>
+            <p className="text-3xl font-bold text-white">{pendingTasksCount}</p>
+            <div className="mt-2 text-right">
+              <span className="text-xs font-bold text-rose-100">Needs Approval</span>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Pending EOD Reports - Cyan */}
         <div 
-          className="bg-white/65 backdrop-blur-xl rounded-2xl p-5 shadow-xl border border-white/50 hover:bg-white/75 hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+          className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 cursor-pointer bg-gradient-to-br from-cyan-500 to-teal-600 text-white"
           onClick={() => navigate('/admin/eod-reports')}
         >
-          <div className="flex justify-between items-start mb-2">
-            <p className="text-sm font-bold text-slate-600">Pending EODs</p>
-            <div className="p-2 bg-teal-100 rounded-lg"><FileCheck className="w-5 h-5 text-teal-600" /></div>
+          <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
+            <FileCheck className="w-28 h-28" />
           </div>
-          <p className="text-3xl font-bold text-teal-600">{pendingEODs}</p>
-          <div className="mt-2 text-right">
-            <span className="text-xs font-bold text-orange-600 hover:underline">View & Approve →</span>
+          <div className="relative z-10">
+            <div className="flex justify-between items-start mb-2">
+              <p className="text-sm font-bold text-cyan-100">Pending EODs</p>
+              <div className="p-2 bg-white/20 rounded-lg"><FileCheck className="w-5 h-5 text-white" /></div>
+            </div>
+            <p className="text-3xl font-bold text-white">{pendingEODs}</p>
+            <div className="mt-2 text-right">
+              <span className="text-xs font-bold text-white/90 hover:text-white hover:underline">View & Approve →</span>
+            </div>
           </div>
         </div>
       </div>
 
-            {/* 1. Leave & WFH Requests Table */}
+      {/* 1. Leave & WFH Requests Table */}
       <div className="mb-8 bg-white/65 backdrop-blur-xl shadow-xl rounded-2xl border border-white/50 overflow-hidden">
         <div className="px-6 py-4 border-b border-white/40 bg-white/40">
           <h3 className="text-lg font-bold text-slate-900 flex items-center">
@@ -297,26 +329,20 @@ export default function AdminDashboard() {
           </div>
         )}
       </div>
+
       {/* 3. Workload Table */}
       <div className="bg-white/65 backdrop-blur-xl shadow-xl rounded-2xl border border-white/50 overflow-hidden">
         <div className="px-6 py-4 border-b border-white/40 bg-white/40">
           <h3 className="text-lg font-bold text-slate-900">Current Workload</h3>
         </div>
 
-        {/* Horizontal scroll wrapper for mobile */}
         <div className="w-full overflow-x-auto">
           <table className="min-w-[520px] w-full divide-y divide-slate-200/50">
             <thead className="bg-slate-900/5">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">
-                  Employee
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">
-                  Role
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">
-                  Active Tasks
-                </th>
+                <th className="px-6 py-3 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">Employee</th>
+                <th className="px-6 py-3 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">Role</th>
+                <th className="px-6 py-3 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">Active Tasks</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/50">
@@ -324,20 +350,12 @@ export default function AdminDashboard() {
                 .filter((emp: any) => emp.roleTitle !== 'Managing Director')
                 .map((emp: any, index: number) => (
                   <tr key={index} className="hover:bg-white/40 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900">
-                      {emp.fullName}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600 font-medium">
-                      {emp.roleTitle}
-                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900">{emp.fullName}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600 font-medium">{emp.roleTitle}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <span
-                        className={`px-2.5 py-1 inline-flex text-xs font-bold rounded-full ${
-                          emp._count.assignedTasks > 0
-                            ? 'bg-orange-100 text-orange-700'
-                            : 'bg-slate-200/60 text-slate-600'
-                        }`}
-                      >
+                      <span className={`px-2.5 py-1 inline-flex text-xs font-bold rounded-full ${
+                        emp._count.assignedTasks > 0 ? 'bg-orange-100 text-orange-700' : 'bg-slate-200/60 text-slate-600'
+                      }`}>
                         {emp._count.assignedTasks}
                       </span>
                     </td>
