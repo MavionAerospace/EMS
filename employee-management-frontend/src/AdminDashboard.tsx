@@ -2,16 +2,14 @@ import { useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
 import axios from 'axios';
-import { Users, Briefcase, FileText, Calendar, CheckCircle, FileCheck, Clock, ClipboardList } from 'lucide-react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Users, FileText, Calendar, CheckCircle, Clock, ClipboardList } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export default function AdminDashboard() {
   const { token } = useAuth();
-  const navigate = useNavigate();
   const [data, setData] = useState<any>(null);
   const [allTasks, setAllTasks] = useState<any[]>([]);
   const [requests, setRequests] = useState<any[]>([]);
-  const [workLogs, setWorkLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [todayStats, setTodayStats] = useState({ leave: 0, wfh: 0, absent: 0 });
 
@@ -22,41 +20,36 @@ export default function AdminDashboard() {
         headers: { Authorization: `Bearer ${token}` }
       });
       setData(response.data);
-      
+
       const tasksRes = await axios.get('/api/tasks/all', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setAllTasks(tasksRes.data);
 
-      const reqRes = await axios.get('/api/requests/pending', { 
-        headers: { Authorization: `Bearer ${token}` } 
+      const reqRes = await axios.get('/api/requests/pending', {
+        headers: { Authorization: `Bearer ${token}` }
       });
       setRequests(reqRes.data);
-
-      const logsRes = await axios.get('/api/worklogs/all', { 
-        headers: { Authorization: `Bearer ${token}` } 
-      });
-      setWorkLogs(logsRes.data);
 
       try {
         const attRes = await axios.get(`/api/attendance/daily?date=${new Date().toISOString().split('T')[0]}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         const todayAtt = attRes.data;
-        
+
         const total = response.data.totalEmployees;
         const leaveCount = todayAtt.filter((a: any) => a.status === 'leave').length;
         const wfhCount = todayAtt.filter((a: any) => a.status === 'wfh').length;
-        const presentCount = todayAtt.filter((a: any) => 
+        const presentCount = todayAtt.filter((a: any) =>
           a.status === 'present' || a.status === 'pending_approval'
         ).length;
         const absentCount = total - (leaveCount + wfhCount + presentCount);
-        
+
         setTodayStats({ leave: leaveCount, wfh: wfhCount, absent: absentCount > 0 ? absentCount : 0 });
       } catch (attErr) {
         console.error('Failed to fetch today attendance breakdown', attErr);
       }
-      
+
     } catch (error) {
       console.error('Failed to fetch dashboard', error);
     } finally {
@@ -73,7 +66,7 @@ export default function AdminDashboard() {
       await axios.post(`/api/tasks/${taskId}/review`, { action }, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      fetchDashboard(); 
+      fetchDashboard();
     } catch (error) { console.error(error); }
   };
 
@@ -97,8 +90,18 @@ export default function AdminDashboard() {
     );
   }
 
-  const pendingTasksCount = allTasks.filter(t => t.status === 'pending_approval').length;
-  const pendingEODs = workLogs.filter(log => log.status === 'pending').length;
+  const pendingTasks = allTasks.filter(t => t.status === 'pending_approval');
+  const pendingTasksCount = pendingTasks.length;
+
+  // Active task count per employee = approved tasks only (exclude pending_approval)
+  const activeTaskCountByEmployee = allTasks.reduce<Record<string, number>>((acc, task) => {
+    const isApproved = task.status === 'approved';
+    const assigneeId = task.assignedTo?.id ?? task.assignedToId;
+    if (isApproved && assigneeId) {
+      acc[assigneeId] = (acc[assigneeId] || 0) + 1;
+    }
+    return acc;
+  }, {});
 
   return (
     <Layout>
@@ -114,9 +117,9 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Top Row: Main Stats (Colorful Gradient Cards) */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-5 mb-6">
-        
+      {/* Top Row: Main Stats (2 cards) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+
         {/* Total Employees - Orange */}
         <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-orange-400 to-amber-600 text-white">
           <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
@@ -131,34 +134,6 @@ export default function AdminDashboard() {
             <Link to="/admin/employees-list" className="mt-4 inline-block text-xs font-bold text-white/90 hover:text-white hover:underline">
               View List →
             </Link>
-          </div>
-        </div>
-
-        {/* Total Interns - Indigo */}
-        <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-indigo-500 to-blue-600 text-white">
-          <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
-            <Briefcase className="w-28 h-28" />
-          </div>
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-indigo-100">Total Interns</span>
-              <Briefcase className="w-5 h-5 text-white" />
-            </div>
-            <p className="text-4xl font-bold text-white">{data.totalInterns}</p>
-          </div>
-        </div>
-
-        {/* Departments - Purple */}
-        <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-purple-500 to-pink-600 text-white">
-          <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
-            <ClipboardList className="w-28 h-28" />
-          </div>
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-purple-100">Departments</span>
-              <ClipboardList className="w-5 h-5 text-white" />
-            </div>
-            <p className="text-4xl font-bold text-white">6</p>
           </div>
         </div>
 
@@ -177,9 +152,9 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Second Row: Detailed Stats (Colorful Gradient Cards) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-        
+      {/* Second Row: Detailed Stats (3 cards) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
+
         {/* 1. Attendance Today - Green */}
         <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-green-500 to-emerald-600 text-white">
           <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
@@ -243,26 +218,6 @@ export default function AdminDashboard() {
             </div>
           </div>
         </div>
-
-        {/* 4. Pending EOD Reports - Cyan */}
-        <div 
-          className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 cursor-pointer bg-gradient-to-br from-cyan-500 to-teal-600 text-white"
-          onClick={() => navigate('/admin/eod-reports')}
-        >
-          <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
-            <FileCheck className="w-28 h-28" />
-          </div>
-          <div className="relative z-10">
-            <div className="flex justify-between items-start mb-2">
-              <p className="text-sm font-bold text-cyan-100">Pending EODs</p>
-              <div className="p-2 bg-white/20 rounded-lg"><FileCheck className="w-5 h-5 text-white" /></div>
-            </div>
-            <p className="text-3xl font-bold text-white">{pendingEODs}</p>
-            <div className="mt-2 text-right">
-              <span className="text-xs font-bold text-white/90 hover:text-white hover:underline">View & Approve →</span>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* 1. Leave & WFH Requests Table */}
@@ -306,13 +261,13 @@ export default function AdminDashboard() {
             <Clock className="w-5 h-5 mr-2 text-orange-500" /> Tasks Pending Approval
           </h3>
         </div>
-        {allTasks.filter(t => t.status === 'pending_approval').length === 0 ? (
+        {pendingTasks.length === 0 ? (
           <div className="p-6 text-sm text-slate-500 italic">No tasks pending approval.</div>
         ) : (
           <div className="w-full overflow-x-auto">
             <table className="min-w-[520px] w-full divide-y divide-slate-200/50">
               <tbody className="divide-y divide-slate-200/50">
-                {allTasks.filter(t => t.status === 'pending_approval').map(task => (
+                {pendingTasks.map(task => (
                   <tr key={task.id} className="hover:bg-white/40 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-bold text-slate-900">{task.title}</div>
@@ -348,19 +303,22 @@ export default function AdminDashboard() {
             <tbody className="divide-y divide-slate-200/50">
               {data.workload
                 .filter((emp: any) => emp.roleTitle !== 'Managing Director')
-                .map((emp: any, index: number) => (
-                  <tr key={index} className="hover:bg-white/40 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900">{emp.fullName}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600 font-medium">{emp.roleTitle}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <span className={`px-2.5 py-1 inline-flex text-xs font-bold rounded-full ${
-                        emp._count.assignedTasks > 0 ? 'bg-orange-100 text-orange-700' : 'bg-slate-200/60 text-slate-600'
-                      }`}>
-                        {emp._count.assignedTasks}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                .map((emp: any, index: number) => {
+                  const activeCount = activeTaskCountByEmployee[emp.id] ?? 0;
+                  return (
+                    <tr key={index} className="hover:bg-white/40 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900">{emp.fullName}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600 font-medium">{emp.roleTitle}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        <span className={`px-2.5 py-1 inline-flex text-xs font-bold rounded-full ${
+                          activeCount > 0 ? 'bg-orange-100 text-orange-700' : 'bg-slate-200/60 text-slate-600'
+                        }`}>
+                          {activeCount}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
         </div>
