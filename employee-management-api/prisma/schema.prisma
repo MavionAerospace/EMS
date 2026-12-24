@@ -57,6 +57,7 @@ model Employee {
   leadTasks       Task[]     @relation("TaskLead") 
   taskAssignments TaskAssignee[] 
    taskUpdates     TaskUpdate[]
+   taskSubmissions TaskSubmission[] @relation("TaskSubmissionEmployee")
  requests    EmployeeRequest[] 
 }
 
@@ -87,7 +88,7 @@ model Task {
   reviews     TaskReview[]
   assignees   TaskAssignee[]
   updates     TaskUpdate[]
-  
+  submissions TaskSubmission[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
@@ -189,4 +190,25 @@ model TaskUpdate {
   message    String
   type       String   @default("update") // 'update' or 'submission'
   createdAt  DateTime @default(now())
+}
+
+  
+model TaskSubmission {
+  id             String   @id @default(uuid())
+
+  taskId         String
+  task           Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  submittedById  String
+  submittedBy    Employee @relation("TaskSubmissionEmployee", fields: [submittedById], references: [id])
+
+  summary        String
+  workCompleted  String
+  challenges     String?
+  contributions  Json?
+
+  createdAt      DateTime @default(now())
+
+  @@index([taskId])
+  @@index([submittedById])
 }

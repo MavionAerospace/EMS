@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
+import TaskSubmissionForm from './TaskSubmissionForm';
 import axios from 'axios';
 import {
   Clock,
@@ -25,6 +26,7 @@ export default function EmployeeDashboard() {
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [attendanceStatus, setAttendanceStatus] = useState<string | null>(null);
+  const [selectedTask, setSelectedTask] = useState<any>(null);
   const [clockInMessage, setClockInMessage] = useState('');
   const [clockingIn, setClockingIn] = useState(false);
   const [showLogForm, setShowLogForm] = useState(false);
@@ -71,17 +73,6 @@ export default function EmployeeDashboard() {
     };
     checkDailyStatuses();
   }, [token]);
-
-  const handleSubmitTask = async (taskId: string) => {
-    try {
-      await axios.post(`/api/tasks/${taskId}/submit`, {}, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      fetchMyTasks();
-    } catch (error) {
-      console.error('Failed to submit task', error);
-    }
-  };
 
   const handleSendUpdate = async (taskId: string) => {
     if (!updateMessage.trim()) return;
@@ -367,8 +358,13 @@ export default function EmployeeDashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 gap-5 md:gap-6">
           {tasks.map((task) => {
             const myEmail = user?.email?.toLowerCase();
-            const isLead = task.lead?.email?.toLowerCase() === myEmail;
             const assignees = task.assignees || [];
+            const isGroupTask = assignees.length > 1;
+            const taskLeadEmail = task.lead?.email?.toLowerCase();
+            const assignedToEmail = task.assignedTo?.email?.toLowerCase();
+            const isLead = taskLeadEmail
+              ? taskLeadEmail === myEmail
+              : assignedToEmail === myEmail;
             return (
               <div key={task.id} className="relative overflow-hidden bg-white/65 backdrop-blur-xl rounded-2xl border border-white/50 shadow-xl p-5 md:p-6 flex flex-col h-full hover:bg-white/80 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300">
                 <div className={`absolute left-0 top-0 bottom-0 w-1 ${task.status === 'completed' ? 'bg-green-500' : task.priority === 'high' ? 'bg-red-500' : 'bg-orange-500'}`} />
@@ -379,7 +375,7 @@ export default function EmployeeDashboard() {
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-sm md:text-base font-bold text-slate-900 leading-tight break-words">{task.title}</h3>
-                      <p className="text-xs text-slate-500 mt-1">Group Task</p>
+                      <p className="text-xs text-slate-500 mt-1">{isGroupTask ? 'Group Task' : 'Individual Task'}</p>
                     </div>
                   </div>
                   <span className={`shrink-0 px-3 py-1 text-[10px] md:text-xs font-bold rounded-full ${task.priority === 'high' ? 'bg-red-100 text-red-700' : task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' : 'bg-blue-100 text-blue-700'}`}>
@@ -426,9 +422,12 @@ export default function EmployeeDashboard() {
                   {isLead && task.status !== 'completed' ? (
                     <div className="flex flex-col gap-2 w-full sm:w-auto">
                       {task.status === 'pending' || task.status === 'in_progress' ? (
-                        <button onClick={() => handleSubmitTask(task.id)} className="flex items-center justify-center gap-2 bg-orange-500 text-white px-4 py-2 rounded-lg text-xs md:text-sm font-bold hover:bg-orange-600 hover:shadow-md transition-all duration-300">
-                          Submit Task <ArrowRight size={15} />
-                        </button>
+                       <button
+  onClick={() => setSelectedTask(task)}
+  className="bg-orange-500 text-white px-5 py-2.5 rounded-xl font-bold"
+>
+  Submit Task →
+</button>
                       ) : null}
                       {task.status === 'pending_approval' ? (
                         <span className="bg-orange-100 text-orange-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5">
@@ -482,6 +481,22 @@ export default function EmployeeDashboard() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* TASK SUBMISSION MODAL: opens when the lead clicks Submit Task */}
+      {selectedTask && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <TaskSubmissionForm
+              task={selectedTask}
+              onCancel={() => setSelectedTask(null)}
+              onSubmitted={() => {
+                setSelectedTask(null);
+                fetchMyTasks();
+              }}
+            />
+          </div>
         </div>
       )}
     </Layout>

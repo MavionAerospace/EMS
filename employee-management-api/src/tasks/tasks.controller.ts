@@ -1,4 +1,14 @@
-import { Controller, Post, Body, Get, UseGuards, Request, Param } from '@nestjs/common';
+
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  UseGuards,
+  Request,
+  Param,
+} from '@nestjs/common';
+
 import { TasksService } from './tasks.service.js';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../auth/roles.guard.js';
@@ -9,7 +19,7 @@ import { Roles } from '../auth/roles.decorator.js';
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
-  // Create task (admin only) — supports group tasks with assignees + lead
+  // CREATE TASK
   @Post()
   @Roles('admin')
   createTask(@Body() body: any, @Request() req: any) {
@@ -19,28 +29,36 @@ export class TasksController {
     });
   }
 
-  // Get tasks for the logged-in user (as assignee or lead)
+  // GET MY TASKS
   @Get('my-tasks')
   @Roles('employee', 'intern', 'special_employee', 'admin')
   getMyTasks(@Request() req: any) {
     return this.tasksService.getMyTasks(req.user.userId);
   }
 
-  // Get all tasks (admin only)
+  // GET ALL TASKS
   @Get('all')
   @Roles('admin')
   getAllTasks() {
     return this.tasksService.getAllTasks();
   }
 
-  // Lead submits the task for approval (admin allowed too, since HR is both admin and employee)
+  // SUBMIT TASK WITH COMPLETION DETAILS
   @Post(':id/submit')
   @Roles('employee', 'intern', 'special_employee', 'admin')
-  submitTask(@Param('id') taskId: string, @Request() req: any) {
-    return this.tasksService.submitTask(taskId, req.user.userId);
+  submitTask(
+    @Param('id') taskId: string,
+    @Body() body: any,
+    @Request() req: any,
+  ) {
+    return this.tasksService.submitTask(
+      taskId,
+      req.user.userId,
+      body,
+    );
   }
 
-  // Lead sends an update (for "ask update" flow or progress)
+  // SEND PROGRESS UPDATE
   @Post(':id/update')
   @Roles('employee', 'intern', 'special_employee', 'admin')
   sendUpdate(
@@ -48,36 +66,57 @@ export class TasksController {
     @Body('message') message: string,
     @Request() req: any,
   ) {
-    return this.tasksService.leadSendUpdate(taskId, req.user.userId, message);
+    return this.tasksService.leadSendUpdate(
+      taskId,
+      req.user.userId,
+      message,
+    );
   }
 
-  // Admin requests an update from the lead
+  // REQUEST PROGRESS UPDATE
   @Post(':id/request-update')
   @Roles('admin')
-  requestUpdate(@Param('id') taskId: string) {
-    return this.tasksService.requestUpdate(taskId);
+  requestUpdate(
+    @Param('id') taskId: string,
+    @Request() req: any,
+  ) {
+    return this.tasksService.requestUpdate(
+      taskId,
+      req.user.userId,
+    );
   }
 
-  // Admin reviews the submission (approve/reject + feedback)
+  // APPROVE OR REJECT TASK
   @Post(':id/review')
   @Roles('admin')
   reviewTask(
     @Param('id') taskId: string,
     @Body('action') action: 'approve' | 'reject',
-    @Body('feedback') feedback?: string,
+    @Body('feedback') feedback: string,
+    @Request() req: any,
   ) {
-    return this.tasksService.reviewSubmission(taskId, action, feedback);
+    return this.tasksService.reviewSubmission(
+      taskId,
+      req.user.userId,
+      action,
+      feedback,
+    );
   }
 
-  // Mentor review for intern tasks
+  // MENTOR REVIEW
   @Post(':id/mentor-review')
   @Roles('employee', 'admin')
-  async reviewInternTask(
+  reviewInternTask(
     @Param('id') taskId: string,
     @Body('reviewNote') reviewNote: string,
     @Body('rating') rating: number,
     @Request() req: any,
   ) {
-    return this.tasksService.reviewTask(taskId, req.user.userId, reviewNote, rating);
+    return this.tasksService.reviewTask(
+      taskId,
+      req.user.userId,
+      reviewNote,
+      rating,
+    );
   }
 }
