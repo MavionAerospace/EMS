@@ -12,7 +12,7 @@ import {
   Send,
   Globe,
   AlertCircle,
-  ArrowRight,
+  
   ClipboardList,
   Sparkles,
   Crown,

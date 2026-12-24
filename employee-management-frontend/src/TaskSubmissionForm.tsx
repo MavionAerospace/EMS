@@ -4,7 +4,7 @@ import axios from 'axios';
 import { useAuth } from './AuthContext';
 import {
   UploadCloud,
-  FileText,
+
   CheckCircle,
   AlertCircle,
 } from 'lucide-react';
