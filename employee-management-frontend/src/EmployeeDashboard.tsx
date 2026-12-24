@@ -15,7 +15,7 @@ import {
   ClipboardList,
   Sparkles,
   Crown,
-  Users,
+
   MessageSquare
 } from 'lucide-react';
 

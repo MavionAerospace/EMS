@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
 import axios from 'axios';
-import { Clock, CheckCircle, XCircle, MessageSquare, Crown, Users, Send } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, MessageSquare, Crown} from 'lucide-react';
 
 export default function Tasks() {
   const { token } = useAuth();
