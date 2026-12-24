@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
 import axios from 'axios';
-import { Users, FileText, Calendar, CheckCircle, Clock, ClipboardList } from 'lucide-react';
+import { Users, FileText, Calendar, CheckCircle, Clock} from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function AdminDashboard() {
