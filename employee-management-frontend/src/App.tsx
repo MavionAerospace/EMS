@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './AuthContext';
 import Login from './Login';
+import Tasks from './Tasks';
 import AdminDashboard from './AdminDashboard';
 import AssignTask from './AssignTask';
 import EmployeeDashboard from './EmployeeDashboard';
@@ -28,6 +29,7 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode,
 function AppRoutes() {
   return (
     <Routes>
+      <Route path="/admin/tasks" element={<ProtectedRoute allowedRoles={['admin']}><Tasks /></ProtectedRoute>} />
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Login />} />
       

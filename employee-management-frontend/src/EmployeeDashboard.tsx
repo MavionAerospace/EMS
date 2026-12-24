@@ -13,13 +13,15 @@ import {
   AlertCircle,
   ArrowRight,
   ClipboardList,
-  Sparkles
+  Sparkles,
+  Crown,
+  Users,
+  MessageSquare
 } from 'lucide-react';
-
 
 export default function EmployeeDashboard() {
   const { token, user } = useAuth();
-const [todayHoliday] = useState<any>(null);
+  const [todayHoliday] = useState<any>(null);
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [attendanceStatus, setAttendanceStatus] = useState<string | null>(null);
@@ -29,6 +31,11 @@ const [todayHoliday] = useState<any>(null);
   const [logDesc, setLogDesc] = useState('');
   const [logSuccess, setLogSuccess] = useState(false);
   const [submittingLog, setSubmittingLog] = useState(false);
+
+  // For lead update
+  const [updateTaskId, setUpdateTaskId] = useState<string | null>(null);
+  const [updateMessage, setUpdateMessage] = useState('');
+  const [sendingUpdate, setSendingUpdate] = useState(false);
 
   const fetchMyTasks = async () => {
     try {
@@ -76,6 +83,23 @@ const [todayHoliday] = useState<any>(null);
     }
   };
 
+  const handleSendUpdate = async (taskId: string) => {
+    if (!updateMessage.trim()) return;
+    setSendingUpdate(true);
+    try {
+      await axios.post(`/api/tasks/${taskId}/update`, { message: updateMessage }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setUpdateMessage('');
+      setUpdateTaskId(null);
+      fetchMyTasks();
+    } catch (error) {
+      console.error('Failed to send update', error);
+    } finally {
+      setSendingUpdate(false);
+    }
+  };
+
   const handleClockIn = async () => {
     if (clockingIn) return;
     setClockingIn(true);
@@ -108,11 +132,11 @@ const [todayHoliday] = useState<any>(null);
 
   const sendClockInRequest = async (locationString: string) => {
     try {
-      await axios.post('/api/attendance/self-clock-in', 
-        { location: locationString }, 
+      await axios.post('/api/attendance/self-clock-in',
+        { location: locationString },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      setAttendanceStatus('pending_approval');
+      setAttendanceStatus('present');
       setClockInMessage('');
     } catch (error: any) {
       setClockInMessage(error.response?.data?.message || 'Failed to clock in.');
@@ -134,8 +158,8 @@ const [todayHoliday] = useState<any>(null);
     setSubmittingLog(true);
 
     try {
-      await axios.post('/api/worklogs/submit', 
-        { description: logDesc }, 
+      await axios.post('/api/worklogs/submit',
+        { description: logDesc },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setShowLogForm(false);
@@ -157,14 +181,13 @@ const [todayHoliday] = useState<any>(null);
 
   const getAttendanceMessage = () => {
     if (attendanceStatus === 'present') return 'You have successfully marked your attendance.';
-    if (attendanceStatus === 'pending_approval') return 'Your attendance is waiting for approval.';
     if (attendanceStatus === 'leave') return 'You are on approved leave today.';
     if (attendanceStatus === 'wfh') return 'You are approved to Work From Home.';
     return 'Mark your attendance to start your day.';
   };
 
   const getAttendanceColor = () => {
-    if (attendanceStatus === 'present' || attendanceStatus === 'pending_approval') return 'text-green-600';
+    if (attendanceStatus === 'present') return 'text-green-600';
     if (attendanceStatus === 'leave') return 'text-orange-600';
     return 'text-orange-500';
   };
@@ -173,16 +196,16 @@ const [todayHoliday] = useState<any>(null);
     return (
       <Layout>
         {todayHoliday && (
-  <div className="mb-6 bg-gradient-to-r from-orange-500 to-pink-500 rounded-2xl p-6 text-white shadow-xl flex items-center gap-4 animate-fade-in-up">
-    <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-      <Sparkles className="w-6 h-6" />
-    </div>
-    <div>
-      <h3 className="text-xl font-bold">Today is a Holiday!</h3>
-      <p className="text-orange-100">{todayHoliday.holidayTitle}</p>
-    </div>
-  </div>
-)}
+          <div className="mb-6 bg-gradient-to-r from-orange-500 to-pink-500 rounded-2xl p-6 text-white shadow-xl flex items-center gap-4 animate-fade-in-up">
+            <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+              <Sparkles className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold">Today is a Holiday!</h3>
+              <p className="text-orange-100">{todayHoliday.holidayTitle}</p>
+            </div>
+          </div>
+        )}
         <div className="min-h-[60vh] flex flex-col items-center justify-center">
           <div className="w-14 h-14 border-4 border-white/30 border-t-orange-500 rounded-full animate-spin mb-5" />
           <p className="text-white font-semibold text-lg drop-shadow-lg">Loading your workspace...</p>
@@ -195,67 +218,38 @@ const [todayHoliday] = useState<any>(null);
   return (
     <Layout>
       {/* WELCOME HERO SECTION */}
-            {/* =====================================
-          WELCOME HERO SECTION (UPDATED DESIGN)
-      ====================================== */}
       <div className="mb-8 rounded-3xl overflow-hidden relative shadow-2xl border border-slate-700/50 min-h-[260px] md:min-h-[300px] flex items-center">
-        
-        {/* 1. THE BACKGROUND IMAGE (Image 3) */}
-        <div 
+        <div
           className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
           style={{ backgroundImage: "url('/bg-welcome.png')" }}
         ></div>
-
-        {/* 2. DARK GRADIENT OVERLAY (To make text readable over the background) */}
         <div className="absolute inset-0 z-10 bg-gradient-to-r from-slate-950/95 via-slate-900/80 to-transparent"></div>
-
-        {/* 3. THE GIRL IMAGE (Image 4) - Positioned on the right */}
         <div className="absolute right-0 bottom-0 z-20 h-full w-1/2 md:w-[45%] pointer-events-none flex justify-end">
-          <img 
-            src="/girl-welcome.png" 
-            alt="Welcome" 
+          <img
+            src="/girl-welcome.png"
+            alt="Welcome"
             className="h-full md:h-[110%] object-contain object-bottom transition-transform duration-700 group-hover:scale-105"
           />
         </div>
-
-        {/* 4. THE TEXT CONTENT (Left side) */}
         <div className="relative z-30 p-6 md:p-10 max-w-2xl">
-          
-          {/* Badge */}
           <div className="inline-flex items-center gap-2 bg-orange-500/20 border border-orange-400/40 rounded-full px-4 py-1.5 mb-5 backdrop-blur-sm">
             <span className="w-2.5 h-2.5 rounded-full bg-orange-400 animate-pulse" />
-            <span className="text-orange-300 text-[11px] md:text-xs font-bold tracking-widest uppercase">
-              Employee Workspace
-            </span>
+            <span className="text-orange-300 text-[11px] md:text-xs font-bold tracking-widest uppercase">Employee Workspace</span>
           </div>
-
-          {/* Greeting */}
           <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight leading-tight">
             {getGreeting()},{' '}
-            <span className="text-orange-400">
-              {user?.name?.split(' ').pop() || 'Employee'}!
-            </span>
+            <span className="text-orange-400">{user?.name?.split(' ').pop() || 'Employee'}!</span>
           </h2>
-
-          {/* Subtitle */}
           <p className="text-slate-300 max-w-md text-sm md:text-base leading-relaxed mb-6 font-medium">
-            Welcome to your workspace. Let's make today productive. 
-            Don't forget to mark your attendance and submit your EOD report.
+            Welcome to your workspace. Let's make today productive. Don't forget to mark your attendance and submit your EOD report.
           </p>
-
-          {/* Date */}
           <div className="flex items-center gap-2 text-xs md:text-sm text-slate-300 font-medium bg-white/10 w-fit px-3 py-1.5 rounded-lg backdrop-blur-sm border border-white/10">
             <CalendarDays size={16} className="text-orange-400" />
-            {new Date().toLocaleDateString('en-IN', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric'
-            })}
+            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
           </div>
-
         </div>
       </div>
+
       {/* ACTION CARDS */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 mb-8">
         {/* DAILY ATTENDANCE CARD */}
@@ -287,7 +281,7 @@ const [todayHoliday] = useState<any>(null);
               </div>
             ) : (
               <div className="w-full text-center bg-green-100 text-green-700 px-4 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
-                <CheckCircle size={18} /> {attendanceStatus === 'pending_approval' ? 'Awaiting Approval' : 'Attended Successfully'}
+                <CheckCircle size={18} /> Attended Successfully
               </div>
             )}
           </div>
@@ -371,42 +365,123 @@ const [todayHoliday] = useState<any>(null);
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 gap-5 md:gap-6">
-          {tasks.map((task) => (
-            <div key={task.id} className="relative overflow-hidden bg-white/65 backdrop-blur-xl rounded-2xl border border-white/50 shadow-xl p-5 md:p-6 flex flex-col h-full hover:bg-white/80 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300">
-              <div className={`absolute left-0 top-0 bottom-0 w-1 ${task.status === 'completed' ? 'bg-green-500' : task.priority === 'high' ? 'bg-red-500' : 'bg-orange-500'}`} />
-              <div className="flex items-start justify-between gap-3 mb-4 pl-2">
-                <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-11 h-11 shrink-0 rounded-xl bg-orange-500/15 flex items-center justify-center">
-                    <Globe size={22} className="text-orange-600" />
+          {tasks.map((task) => {
+            const myEmail = user?.email?.toLowerCase();
+            const isLead = task.lead?.email?.toLowerCase() === myEmail;
+            const assignees = task.assignees || [];
+            return (
+              <div key={task.id} className="relative overflow-hidden bg-white/65 backdrop-blur-xl rounded-2xl border border-white/50 shadow-xl p-5 md:p-6 flex flex-col h-full hover:bg-white/80 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300">
+                <div className={`absolute left-0 top-0 bottom-0 w-1 ${task.status === 'completed' ? 'bg-green-500' : task.priority === 'high' ? 'bg-red-500' : 'bg-orange-500'}`} />
+                <div className="flex items-start justify-between gap-3 mb-4 pl-2">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-11 h-11 shrink-0 rounded-xl bg-orange-500/15 flex items-center justify-center">
+                      <Globe size={22} className="text-orange-600" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm md:text-base font-bold text-slate-900 leading-tight break-words">{task.title}</h3>
+                      <p className="text-xs text-slate-500 mt-1">Group Task</p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm md:text-base font-bold text-slate-900 leading-tight break-words">{task.title}</h3>
-                    <p className="text-xs text-slate-500 mt-1">Assigned Task</p>
-                  </div>
-                </div>
-                <span className={`shrink-0 px-3 py-1 text-[10px] md:text-xs font-bold rounded-full ${task.priority === 'high' ? 'bg-red-100 text-red-700' : task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' : 'bg-blue-100 text-blue-700'}`}>
-                  {task.priority.toUpperCase()}
-                </span>
-              </div>
-              <p className="text-xs md:text-sm text-slate-600 mb-5 pl-2 flex-grow leading-relaxed">{task.description}</p>
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-300/50 pt-4 mt-auto pl-2">
-                <div className="flex items-center text-xs md:text-sm text-slate-600">
-                  <Clock size={16} className="mr-2 text-orange-500" />
-                  {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No due date'}
-                </div>
-                {task.status === 'pending' || task.status === 'in_progress' ? (
-                  <button onClick={() => handleSubmitTask(task.id)} className="flex items-center justify-center gap-2 bg-orange-500 text-white px-4 py-2 rounded-lg text-xs md:text-sm font-bold hover:bg-orange-600 hover:shadow-md transition-all duration-300">
-                    Mark as Done <ArrowRight size={15} />
-                  </button>
-                ) : (
-                  <span className={`flex items-center justify-center gap-1.5 font-semibold capitalize px-3 py-2 rounded-lg text-xs ${task.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
-                    {task.status === 'completed' ? <CheckCircle size={14} /> : <ClipboardList size={14} />}
-                    {task.status.replace('_', ' ')}
+                  <span className={`shrink-0 px-3 py-1 text-[10px] md:text-xs font-bold rounded-full ${task.priority === 'high' ? 'bg-red-100 text-red-700' : task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' : 'bg-blue-100 text-blue-700'}`}>
+                    {task.priority.toUpperCase()}
                   </span>
+                </div>
+
+                <p className="text-xs md:text-sm text-slate-600 mb-3 pl-2 flex-grow leading-relaxed">{task.description}</p>
+
+                {/* Assignees + Lead */}
+                {assignees.length > 0 && (
+                  <div className="pl-2 mb-3 flex flex-wrap gap-1">
+                    {assignees.map((a: any) => (
+                      <span
+                        key={a.id}
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                          a.isLead ? 'bg-orange-100 text-orange-700' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {a.isLead && <Crown size={9} className="inline mr-0.5" />}
+                        {a.employee.fullName}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Admin feedback */}
+                {task.feedback && (
+                  <div className="mb-3 pl-2">
+                    <div className="flex items-start gap-1.5 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">
+                      <MessageSquare size={13} className="mt-0.5 shrink-0" />
+                      <span><strong>Admin feedback:</strong> {task.feedback}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Task Footer */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-300/50 pt-4 mt-auto pl-2">
+                  <div className="flex items-center text-xs md:text-sm text-slate-600">
+                    <Clock size={16} className="mr-2 text-orange-500" />
+                    {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No due date'}
+                  </div>
+
+                  {isLead && task.status !== 'completed' ? (
+                    <div className="flex flex-col gap-2 w-full sm:w-auto">
+                      {task.status === 'pending' || task.status === 'in_progress' ? (
+                        <button onClick={() => handleSubmitTask(task.id)} className="flex items-center justify-center gap-2 bg-orange-500 text-white px-4 py-2 rounded-lg text-xs md:text-sm font-bold hover:bg-orange-600 hover:shadow-md transition-all duration-300">
+                          Submit Task <ArrowRight size={15} />
+                        </button>
+                      ) : null}
+                      {task.status === 'pending_approval' ? (
+                        <span className="bg-orange-100 text-orange-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5">
+                          <ClipboardList size={14} /> Pending Approval
+                        </span>
+                      ) : null}
+                      {task.updateRequested && (
+                        <button
+                          onClick={() => setUpdateTaskId(task.id)}
+                          className="flex items-center justify-center gap-2 bg-blue-500 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-blue-600 transition-all"
+                        >
+                          <MessageSquare size={14} /> Send Update
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <span className={`flex items-center justify-center gap-1.5 font-semibold capitalize px-3 py-2 rounded-lg text-xs ${task.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
+                      {task.status === 'completed' ? <CheckCircle size={14} /> : <ClipboardList size={14} />}
+                      {task.status.replace('_', ' ')}
+                    </span>
+                  )}
+                </div>
+
+                {/* Update form (inline) */}
+                {updateTaskId === task.id && (
+                  <div className="mt-3 pl-2">
+                    <textarea
+                      value={updateMessage}
+                      onChange={(e) => setUpdateMessage(e.target.value)}
+                      rows={2}
+                      placeholder="Write your update..."
+                      className="w-full bg-white/90 border border-blue-300 rounded-lg p-2 text-xs text-slate-800 outline-none focus:ring-2 focus:ring-blue-400"
+                    />
+                    <div className="flex gap-2 mt-2">
+                      <button
+                        onClick={() => handleSendUpdate(task.id)}
+                        disabled={sendingUpdate}
+                        className="bg-blue-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-600 disabled:opacity-60"
+                      >
+                        {sendingUpdate ? 'Sending...' : 'Send'}
+                      </button>
+                      <button
+                        onClick={() => { setUpdateTaskId(null); setUpdateMessage(''); }}
+                        className="bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-300"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </Layout>
