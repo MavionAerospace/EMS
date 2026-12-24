@@ -54,7 +54,9 @@ model Employee {
   workLogs WorkLog[]
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
-  
+  leadTasks       Task[]     @relation("TaskLead") 
+  taskAssignments TaskAssignee[] 
+   taskUpdates     TaskUpdate[]
  requests    EmployeeRequest[] 
 }
 
@@ -63,8 +65,13 @@ model Task {
   title       String
   description String?
   
+  // Legacy single-assignee field (still used for backward compatibility)
   assignedToId String
   assignedTo   Employee @relation("EmployeeTasks", fields: [assignedToId], references: [id])
+  
+  // NEW: lead and creator
+  leadId       String?
+  lead         Employee? @relation("TaskLead", fields: [leadId], references: [id])
   
   assignedById String
   assignedBy   User     @relation("TaskAssigner", fields: [assignedById], references: [id])
@@ -72,11 +79,18 @@ model Task {
   priority    String   @default("medium") 
   dueDate     DateTime?
   status      String   @default("pending") 
-    reviews     TaskReview[]
+  
+  // NEW fields
+  updateRequested Boolean @default(false)
+  feedback        String?
+
+  reviews     TaskReview[]
+  assignees   TaskAssignee[]
+  updates     TaskUpdate[]
+  
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
-
 model Attendance {
   id         String   @id @default(uuid())
   employeeId String
@@ -155,4 +169,24 @@ model Document {
   employeeId String
   employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   uploadedAt DateTime @default(now())
+}
+model TaskAssignee {
+  id         String   @id @default(uuid())
+  taskId     String
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  isLead     Boolean  @default(false)
+  
+  @@unique([taskId, employeeId])
+}
+model TaskUpdate {
+  id         String   @id @default(uuid())
+  taskId     String
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  message    String
+  type       String   @default("update") // 'update' or 'submission'
+  createdAt  DateTime @default(now())
 }
