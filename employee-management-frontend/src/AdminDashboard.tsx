@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
 import axios from 'axios';
-import { Users, FileText, Calendar, CheckCircle, Clock} from 'lucide-react';
+import { Users, FileText, Calendar, CheckCircle, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function AdminDashboard() {
@@ -40,9 +40,7 @@ export default function AdminDashboard() {
         const total = response.data.totalEmployees;
         const leaveCount = todayAtt.filter((a: any) => a.status === 'leave').length;
         const wfhCount = todayAtt.filter((a: any) => a.status === 'wfh').length;
-        const presentCount = todayAtt.filter((a: any) =>
-          a.status === 'present' || a.status === 'pending_approval'
-        ).length;
+        const presentCount = todayAtt.filter((a: any) => a.status === 'present').length;
         const absentCount = total - (leaveCount + wfhCount + presentCount);
 
         setTodayStats({ leave: leaveCount, wfh: wfhCount, absent: absentCount > 0 ? absentCount : 0 });
@@ -93,7 +91,6 @@ export default function AdminDashboard() {
   const pendingTasks = allTasks.filter(t => t.status === 'pending_approval');
   const pendingTasksCount = pendingTasks.length;
 
-  // Active task count per employee = approved tasks only (exclude pending_approval)
   const activeTaskCountByEmployee = allTasks.reduce<Record<string, number>>((acc, task) => {
     const isApproved = task.status === 'approved';
     const assigneeId = task.assignedTo?.id ?? task.assignedToId;
@@ -120,7 +117,6 @@ export default function AdminDashboard() {
       {/* Top Row: Main Stats (2 cards) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
 
-        {/* Total Employees - Orange */}
         <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-orange-400 to-amber-600 text-white">
           <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
             <Users className="w-28 h-28" />
@@ -137,7 +133,6 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Total Tasks - Teal */}
         <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-teal-400 to-emerald-600 text-white">
           <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
             <FileText className="w-28 h-28" />
@@ -165,11 +160,8 @@ export default function AdminDashboard() {
               <p className="text-sm font-bold text-green-100">Attendance Today</p>
               <div className="p-2 bg-white/20 rounded-lg"><CheckCircle className="w-5 h-5 text-white" /></div>
             </div>
-            <p className="text-3xl font-bold text-white">{data.presentToday || 0} <span className="text-sm font-medium text-green-100">Checked In</span></p>
-            <div className="mt-2 flex items-center justify-between">
-              <span className="text-xs font-bold text-white bg-white/20 px-2 py-1 rounded-full">
-                {data.pendingAttendanceToday || 0} Pending Approval
-              </span>
+            <p className="text-3xl font-bold text-white">{data.presentToday || 0} <span className="text-sm font-medium text-green-100">Present</span></p>
+            <div className="mt-2 flex items-center justify-end">
               <Link to="/attendance" className="text-xs font-bold text-white/90 hover:text-white">View →</Link>
             </div>
           </div>

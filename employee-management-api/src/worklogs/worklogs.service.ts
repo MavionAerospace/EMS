@@ -16,8 +16,8 @@ export class WorklogsService {
 
     const today = this.localDateAsUtcNoon();
 
-    // 1. Create the Work Log for today
-    const log = await this.prisma.workLog.create({
+    // Create the Work Log for today — no attendance change
+    return this.prisma.workLog.create({
       data: {
         employeeId: employee.id,
         description,
@@ -25,20 +25,6 @@ export class WorklogsService {
         date: today,
       },
     });
-
-    // 2. Ensure today's attendance is pending_approval
-    await this.prisma.attendance.upsert({
-      where: { employeeId_date: { employeeId: employee.id, date: today } },
-      update: { status: 'pending_approval' },
-      create: {
-        employeeId: employee.id,
-        date: today,
-        status: 'pending_approval',
-        markedById: userId,
-      },
-    });
-
-    return log;
   }
 
   async getMyLogs(userId: string) {
@@ -69,29 +55,12 @@ export class WorklogsService {
     return { submitted: !!log };
   }
 
+  // HR approve/reject only updates the WorkLog status — attendance is NOT touched
   async reviewWorkLog(logId: string, status: 'approved' | 'rejected') {
-    const log = await this.prisma.workLog.update({
+    return this.prisma.workLog.update({
       where: { id: logId },
       data: { status },
       include: { employee: true },
     });
-
-    // Use the EOD report's OWN date (not today)
-    const logDate = this.localDateAsUtcNoon(new Date(log.date));
-
-    if (status === 'approved') {
-      // Only update the existing attendance row for that date — no phantom rows
-      await this.prisma.attendance.updateMany({
-        where: { employeeId: log.employeeId, date: logDate },
-        data: { status: 'present' },
-      });
-    } else if (status === 'rejected') {
-      await this.prisma.attendance.updateMany({
-        where: { employeeId: log.employeeId, date: logDate },
-        data: { status: 'absent' },
-      });
-    }
-
-    return log;
   }
 }

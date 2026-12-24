@@ -8,12 +8,10 @@ export default function Attendance() {
   const { token } = useAuth();
   const [viewMode, setViewMode] = useState<'daily' | 'range'>('daily');
   
-  // Daily states
   const [employees, setEmployees] = useState<any[]>([]);
   const [attendanceData, setAttendanceData] = useState<any[]>([]);
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   
-  // Range states
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
   const [rangeData, setRangeData] = useState<any[]>([]);
@@ -21,7 +19,6 @@ export default function Attendance() {
   const [_loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
-  // Fetch Daily Data
   const fetchDailyData = async () => {
     setLoading(true);
     try {
@@ -41,7 +38,6 @@ export default function Attendance() {
     }
   };
 
-  // Fetch Range Data
   const fetchRangeData = async () => {
     setLoading(true);
     try {
@@ -88,14 +84,12 @@ export default function Attendance() {
 
   return (
     <Layout>
-      {/* Header */}
       <div className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-2xl md:text-3xl font-bold text-white drop-shadow-md">Attendance Register</h2>
           <p className="text-slate-200 mt-1 drop-shadow-sm">View daily attendance or filter by a specific date range.</p>
         </div>
         
-        {/* Toggle View Mode */}
         <div className="flex bg-white/80 backdrop-blur-md p-1 rounded-xl border border-white/40 shadow-lg">
           <button 
             onClick={() => setViewMode('daily')}
@@ -126,7 +120,6 @@ export default function Attendance() {
         </div>
       )}
 
-      {/* Filter Controls */}
       <div className="bg-white/65 backdrop-blur-xl p-5 rounded-2xl shadow-xl border border-white/50 mb-8 flex flex-wrap gap-4 items-center">
         {viewMode === 'daily' ? (
           <div className="flex items-center space-x-3 bg-white/80 px-4 py-2 rounded-xl border border-slate-200">
@@ -162,10 +155,7 @@ export default function Attendance() {
         )}
       </div>
 
-      {/* Table with Horizontal Scroll */}
       <div className="bg-white/65 backdrop-blur-xl shadow-xl rounded-2xl border border-white/50 overflow-hidden">
-        
-        {/* THIS DIV ENABLES HORIZONTAL SCROLL ON MOBILE */}
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200/60">
             <thead className="bg-slate-900/5">
@@ -185,6 +175,8 @@ export default function Attendance() {
               {viewMode === 'daily' ? (
                 employees.filter((emp) => emp.roleTitle !== 'Managing Director').map((emp) => {
                   const record = getAttendanceRecord(emp.email);
+                  // Anything marked (present or pending_approval) is treated as Present
+                  const isPresent = record?.status === 'present' || record?.status === 'pending_approval';
                   return (
                     <tr key={emp.id} className="hover:bg-white/40 transition-colors">
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -192,7 +184,7 @@ export default function Attendance() {
                         <div className="text-xs text-slate-600 font-medium">{emp.roleTitle}</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-center">
-                        {record?.status === 'present' ? (
+                        {isPresent ? (
                           <span className="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-700">Present</span>
                         ) : record?.status === 'absent' ? (
                           <span className="px-3 py-1 text-xs font-bold rounded-full bg-red-100 text-red-700">Absent</span>
@@ -200,8 +192,6 @@ export default function Attendance() {
                           <span className="px-3 py-1 text-xs font-bold rounded-full bg-yellow-100 text-yellow-700">Leave</span>
                         ) : record?.status === 'wfh' ? (
                           <span className="px-3 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-700">WFH</span>
-                        ) : record?.status === 'pending_approval' ? (
-                          <span className="px-3 py-1 text-xs font-bold rounded-full bg-orange-100 text-orange-700">Pending</span>
                         ) : (
                           <span className="px-3 py-1 text-xs font-bold rounded-full bg-slate-100 text-slate-600">Not Marked</span>
                         )}
@@ -242,48 +232,51 @@ export default function Attendance() {
                   );
                 })
               ) : (
-                rangeData.map((record) => (
-                  <tr key={record.id} className="hover:bg-white/40 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900">
-                      {new Date(record.date).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-bold text-slate-900">{record.employee.fullName}</div>
-                      <div className="text-xs text-slate-600 font-medium">{record.employee.roleTitle}</div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      {record.status === 'present' ? (
-                        <span className="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-700">Present</span>
-                      ) : record.status === 'absent' ? (
-                        <span className="px-3 py-1 text-xs font-bold rounded-full bg-red-100 text-red-700">Absent</span>
-                      ) : record.status === 'leave' ? (
-                        <span className="px-3 py-1 text-xs font-bold rounded-full bg-yellow-100 text-yellow-700">Leave</span>
-                      ) : (
-                        <span className="px-3 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-700">WFH</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {record.checkIn ? (
-                        <div className="flex flex-col space-y-1 text-xs text-slate-700">
-                          <div className="flex items-center font-medium">
-                            <Clock className="w-3.5 h-3.5 mr-1.5 text-orange-500" />
-                            {new Date(record.checkIn).toLocaleTimeString()}
-                          </div>
-                          {record.notes && record.notes.includes('Location:') ? (
-                            <div className="flex items-center">
-                              <MapPin className="w-3.5 h-3.5 mr-1.5 text-blue-500" />
-                              <span className="truncate max-w-[200px]" title={record.notes.replace('Location: ', '')}>
-                                {record.notes.replace('Location: ', '')}
-                              </span>
+                rangeData.map((record) => {
+                  const isPresent = record.status === 'present' || record.status === 'pending_approval';
+                  return (
+                    <tr key={record.id} className="hover:bg-white/40 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900">
+                        {new Date(record.date).toLocaleDateString()}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-bold text-slate-900">{record.employee.fullName}</div>
+                        <div className="text-xs text-slate-600 font-medium">{record.employee.roleTitle}</div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center">
+                        {isPresent ? (
+                          <span className="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-700">Present</span>
+                        ) : record.status === 'absent' ? (
+                          <span className="px-3 py-1 text-xs font-bold rounded-full bg-red-100 text-red-700">Absent</span>
+                        ) : record.status === 'leave' ? (
+                          <span className="px-3 py-1 text-xs font-bold rounded-full bg-yellow-100 text-yellow-700">Leave</span>
+                        ) : (
+                          <span className="px-3 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-700">WFH</span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {record.checkIn ? (
+                          <div className="flex flex-col space-y-1 text-xs text-slate-700">
+                            <div className="flex items-center font-medium">
+                              <Clock className="w-3.5 h-3.5 mr-1.5 text-orange-500" />
+                              {new Date(record.checkIn).toLocaleTimeString()}
                             </div>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <span className="text-slate-400">-</span>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                            {record.notes && record.notes.includes('Location:') ? (
+                              <div className="flex items-center">
+                                <MapPin className="w-3.5 h-3.5 mr-1.5 text-blue-500" />
+                                <span className="truncate max-w-[200px]" title={record.notes.replace('Location: ', '')}>
+                                  {record.notes.replace('Location: ', '')}
+                                </span>
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">-</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

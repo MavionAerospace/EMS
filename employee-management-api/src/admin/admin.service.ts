@@ -180,13 +180,15 @@ export class AdminService {
     const tomorrow = new Date(today);
     tomorrow.setUTCDate(today.getUTCDate() + 1);
 
+    // Only "present" and "wfh" count as present now
     const presentToday = await this.prisma.attendance.count({
       where: {
         date: { gte: today, lt: tomorrow },
-        status: { in: ['present', 'pending_approval', 'wfh'] },
+        status: { in: ['present', 'wfh'] },
       },
     });
 
+    // Kept for compatibility — will always be 0 now
     const pendingAttendanceToday = await this.prisma.attendance.count({
       where: {
         date: { gte: today, lt: tomorrow },

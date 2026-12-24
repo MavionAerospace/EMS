@@ -56,10 +56,10 @@ export default function EODReports() {
       <div className="mb-8">
         <h2 className="text-2xl md:text-3xl font-bold text-white drop-shadow-md flex items-center">
           <FileCheck className="w-7 h-7 mr-3 text-orange-400" />
-          EOD Reports Approval
+          EOD Reports
         </h2>
         <p className="text-slate-200 mt-1 drop-shadow-sm">
-          Review daily work logs and mark employees as present.
+          View and optionally approve daily work reports. Attendance is already marked present on clock-in.
         </p>
       </div>
 
@@ -102,7 +102,7 @@ export default function EODReports() {
                     onClick={() => handleReview(log.id, 'approved')} 
                     className="flex items-center bg-orange-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-orange-600 shadow-lg hover:shadow-orange-500/30 transition-all duration-300"
                   >
-                    <CheckCircle className="w-4 h-4 mr-2" /> Approve & Mark Present
+                    <CheckCircle className="w-4 h-4 mr-2" /> Mark as Reviewed
                   </button>
                   <button 
                     onClick={() => handleReview(log.id, 'rejected')} 

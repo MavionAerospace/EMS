@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export class AttendanceService {
   constructor(private prisma: PrismaService) {}
 
-  // SAFE DATE: 12:00 UTC of the local calendar day (prevents timezone shift)
+  // SAFE DATE: 12:00 UTC of the local calendar day
   private localDateAsUtcNoon(d: Date = new Date()): Date {
     return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0));
   }
@@ -28,7 +28,7 @@ export class AttendanceService {
       data: {
         employeeId: employee.id,
         date: today,
-        status: 'pending_approval',
+        status: 'present', // <-- immediately present
         checkIn: new Date(),
         notes: locationData ? `Location: ${locationData}` : 'Self Marked',
         markedById: userId,
@@ -50,6 +50,7 @@ export class AttendanceService {
   }
 
   async markAsPresentAfterApproval(employeeId: string, date: Date) {
+    // Kept for backward compatibility; not used by worklogs approval anymore
     const targetDate = this.localDateAsUtcNoon(new Date(date));
     return this.prisma.attendance.upsert({
       where: { employeeId_date: { employeeId, date: targetDate } },

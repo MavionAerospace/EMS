@@ -5,7 +5,6 @@ import axios from 'axios';
 import { Search, User, Calendar, CheckCircle, XCircle, Clock, MapPin, Home, Plane, BarChart2, ClipboardList } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from 'recharts';
 
-// Helper: local YYYY-MM-DD (timezone-safe)
 function localDateStr(d: any): string {
   const dt = new Date(d);
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
@@ -94,7 +93,6 @@ export default function Performance() {
 
   return (
     <Layout>
-      {/* Header */}
       <div className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-2xl md:text-3xl font-bold text-white drop-shadow-md">
@@ -116,7 +114,6 @@ export default function Performance() {
         </div>
       </div>
 
-      {/* Search Bar - Admin Only */}
       {user?.role === 'admin' && (
         <div className="bg-white/65 backdrop-blur-xl p-5 rounded-2xl shadow-xl border border-white/50 mb-8 flex items-center space-x-4">
           <div className="relative flex-1 max-w-md">
@@ -135,7 +132,6 @@ export default function Performance() {
         </div>
       )}
 
-      {/* Admin Empty State */}
       {!loading && user?.role === 'admin' && !data && (
         <div className="bg-white/65 backdrop-blur-xl p-12 rounded-2xl shadow-xl border border-white/50 text-center mt-8">
           <User className="w-16 h-16 text-slate-300 mx-auto mb-4" />
@@ -144,11 +140,9 @@ export default function Performance() {
         </div>
       )}
 
-      {/* Data Display */}
       {!loading && data && (
         <div className="space-y-8">
 
-          {/* Profile & Chart Row */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-white/65 backdrop-blur-xl p-6 rounded-2xl shadow-xl border border-white/50 transition-all duration-300 hover:bg-white/75 hover:-translate-y-1 md:col-span-1">
               <div className="flex items-center mb-5">
@@ -212,11 +206,10 @@ export default function Performance() {
                 </thead>
                 <tbody className="divide-y divide-slate-200/50">
                   {data.attendance.map((att: any) => {
-                    // TIMEZONE-SAFE MATCH: local YYYY-MM-DD
                     const attDateStr = localDateStr(att.date);
                     const matchingLog = data.workLogs.find((log: any) => localDateStr(log.date) === attDateStr);
 
-                    const isApproved = matchingLog && matchingLog.status === 'approved';
+                    const isPresent = att.status === 'present';
                     const isLeave = att.status === 'leave';
                     const isWFH = att.status === 'wfh';
                     const isAbsent = att.status === 'absent';
@@ -263,10 +256,7 @@ export default function Performance() {
                           {isLeave || isAbsent || isHoliday ? (
                             <span className="text-slate-400 italic">-</span>
                           ) : matchingLog ? (
-                            <div>
-                              <p className="line-clamp-2 font-medium">{matchingLog.description}</p>
-                              {isApproved && <span className="text-xs text-green-600 font-bold">Approved by HR</span>}
-                            </div>
+                            <p className="line-clamp-2 font-medium">{matchingLog.description}</p>
                           ) : (
                             <span className="text-slate-400 italic">No report</span>
                           )}
@@ -276,14 +266,14 @@ export default function Performance() {
                             isLeave ? 'bg-yellow-100 text-yellow-800' :
                             isWFH ? 'bg-blue-100 text-blue-800' :
                             isHoliday ? 'bg-purple-100 text-purple-800' :
-                            isApproved ? 'bg-green-100 text-green-800' :
+                            isPresent ? 'bg-green-100 text-green-800' :
                             isAbsent ? 'bg-red-100 text-red-800' :
                             'bg-slate-100 text-slate-800'
                           }`}>
                             {isLeave ? 'ON LEAVE' :
                              isWFH ? 'WFH' :
                              isHoliday ? 'HOLIDAY' :
-                             isApproved ? <><CheckCircle className="w-3 h-3 mr-1" /> PRESENT</> :
+                             isPresent ? <><CheckCircle className="w-3 h-3 mr-1" /> PRESENT</> :
                              isAbsent ? <><XCircle className="w-3 h-3 mr-1" /> ABSENT</> :
                              'PENDING'}
                           </span>
