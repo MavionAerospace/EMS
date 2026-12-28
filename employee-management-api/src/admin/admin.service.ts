@@ -61,10 +61,11 @@ export class AdminService {
         role: data.isIntern ? 'intern' : 'employee',
         employee: {
           create: {
-            fullName: data.fullName,
+            employeeCode: newCode,
+            fullName: data.fullName.trim(),
             roleTitle: data.roleTitle,
             department: data.department,
-            email: data.email,
+            email: data.email.trim(),
             isIntern: data.isIntern,
             mentorId: data.mentorId || null,
           },
