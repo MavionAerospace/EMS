@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
 import TaskSubmissionForm from './TaskSubmissionForm';
@@ -412,7 +413,6 @@ export default function EmployeeDashboard() {
                   {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No due date'}
                 </div>
 
-                {/* Prominent Submit Task button — centered, full width */}
                 {isLead && task.status !== 'completed' && (
                   <div className="pl-2 mt-auto space-y-2">
                     {canSubmit && (
@@ -480,9 +480,9 @@ export default function EmployeeDashboard() {
         </div>
       )}
 
-      {/* TASK SUBMISSION MODAL */}
-      {selectedTask && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
+      {/* TASK SUBMISSION MODAL — via portal so it always centers in the viewport */}
+      {selectedTask && createPortal(
+        <div className="fixed inset-0 z-[999] bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
           <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <TaskSubmissionForm
               task={selectedTask}
@@ -493,7 +493,8 @@ export default function EmployeeDashboard() {
               }}
             />
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </Layout>
   );
