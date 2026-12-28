@@ -27,6 +27,7 @@ model Employee {
   userId          String   @unique
   fullName        String
   roleTitle       String   
+  employeeCode    String?  @unique 
   department      String   
   email           String?
   phone           String?
