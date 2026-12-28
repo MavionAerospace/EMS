@@ -427,45 +427,7 @@ export default function AdminDashboard() {
         )}
       </div>
 
-      {/* Workload Table */}
-      <div className="bg-white/65 backdrop-blur-xl shadow-xl rounded-2xl border border-white/50 overflow-hidden">
-        <div className="px-6 py-4 border-b border-white/40 bg-white/40">
-          <h3 className="text-lg font-bold text-slate-900">Current Workload</h3>
-        </div>
-
-        <div className="w-full overflow-x-auto">
-          <table className="min-w-[520px] w-full divide-y divide-slate-200/50">
-            <thead className="bg-slate-900/5">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">Employee</th>
-                <th className="px-6 py-3 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">Role</th>
-                <th className="px-6 py-3 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">Active Tasks</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200/50">
-              {data.workload
-                .filter((emp: any) => emp.roleTitle !== 'Managing Director')
-                .map((emp: any, index: number) => {
-                  const activeCount = activeTaskCountByEmployee[emp.id] ?? 0;
-                  return (
-                    <tr key={index} className="hover:bg-white/40 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900">{emp.fullName}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600 font-medium">{emp.roleTitle}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        <span className={`px-2.5 py-1 inline-flex text-xs font-bold rounded-full ${
-                          activeCount > 0 ? 'bg-orange-100 text-orange-700' : 'bg-slate-200/60 text-slate-600'
-                        }`}>
-                          {activeCount}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
+     
       {/* Feedback Modal — via portal */}
       {feedbackTaskId && createPortal(
         <div className="fixed inset-0 z-[999] bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center">
