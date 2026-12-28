@@ -20,14 +20,11 @@ export class TasksService {
     assignedById: string;
   }) {
     const emails = [...new Set(data.assigneeEmails || [])];
-    if (!emails.length) {
-      throw new BadRequestException('Select at least one employee');
-    }
+    if (!emails.length) throw new BadRequestException('Select at least one employee');
 
     const employees = await this.prisma.employee.findMany({
       where: { email: { in: emails } },
     });
-
     if (employees.length !== emails.length) {
       throw new NotFoundException('One or more employees not found');
     }
@@ -36,13 +33,9 @@ export class TasksService {
     let lead = null;
 
     if (isGroupTask) {
-      if (!data.leadEmail) {
-        throw new BadRequestException('A team lead is required for group tasks');
-      }
+      if (!data.leadEmail) throw new BadRequestException('A team lead is required for group tasks');
       lead = employees.find(e => e.email === data.leadEmail);
-      if (!lead) {
-        throw new BadRequestException('Team lead must be one of the selected employees');
-      }
+      if (!lead) throw new BadRequestException('Team lead must be one of the selected employees');
     } else {
       lead = employees[0];
     }
@@ -81,9 +74,7 @@ export class TasksService {
         select: {
           id: true,
           email: true,
-          employee: {
-            select: { fullName: true, roleTitle: true, department: true },
-          },
+          employee: { select: { fullName: true, roleTitle: true, department: true } },
         },
       },
     };
@@ -94,9 +85,7 @@ export class TasksService {
     if (!employee) throw new NotFoundException('Employee profile not found');
 
     return this.prisma.task.findMany({
-      where: {
-        assignees: { some: { employeeId: employee.id } },
-      },
+      where: { assignees: { some: { employeeId: employee.id } } },
       include: {
         assignees: {
           include: {
@@ -174,12 +163,8 @@ export class TasksService {
       throw new ForbiddenException('Only the team lead can submit the group task');
     }
 
-    if (task.status === 'completed') {
-      throw new BadRequestException('This task is already completed');
-    }
-    if (task.status === 'pending_approval') {
-      throw new BadRequestException('This task is already awaiting approval');
-    }
+    if (task.status === 'completed') throw new BadRequestException('This task is already completed');
+    if (task.status === 'pending_approval') throw new BadRequestException('This task is already awaiting approval');
 
     if (!data.summary?.trim() || !data.workCompleted?.trim()) {
       throw new BadRequestException('Summary and completed work are required');
@@ -191,7 +176,6 @@ export class TasksService {
       if (!Array.isArray(data.contributions)) {
         throw new BadRequestException('Every group member must provide their contribution');
       }
-
       const submittedIds = data.contributions.map(item => item.employeeId);
       const assignedIds = task.assignees.map(item => item.employeeId);
 
@@ -229,11 +213,7 @@ export class TasksService {
       }),
       this.prisma.task.update({
         where: { id: taskId },
-        data: {
-          status: 'pending_approval',
-          updateRequested: false,
-          feedback: null,
-        },
+        data: { status: 'pending_approval', updateRequested: false, feedback: null },
       }),
     ]);
   }
@@ -241,14 +221,12 @@ export class TasksService {
   async leadSendUpdate(taskId: string, userId: string, message: string) {
     const employee = await this.prisma.employee.findUnique({ where: { userId } });
     if (!employee) throw new NotFoundException('Employee not found');
-
     if (!message?.trim()) throw new BadRequestException('Update message is required');
 
     const task = await this.prisma.task.findUnique({
       where: { id: taskId },
       include: { assignees: true },
     });
-
     if (!task) throw new NotFoundException('Task not found');
 
     const isAssigned = task.assignees.some(a => a.employeeId === employee.id);
@@ -259,12 +237,7 @@ export class TasksService {
     }
 
     return this.prisma.taskUpdate.create({
-      data: {
-        taskId,
-        employeeId: employee.id,
-        message,
-        type: 'update',
-      },
+      data: { taskId, employeeId: employee.id, message, type: 'update' },
     });
   }
 
@@ -272,9 +245,7 @@ export class TasksService {
     const task = await this.prisma.task.findUnique({ where: { id: taskId } });
     if (!task) throw new NotFoundException('Task not found');
 
-    if (task.assignedById !== userId) {
-      throw new ForbiddenException('Only the original task assigner can request updates');
-    }
+    // Any admin can request update — no creator-only restriction
     if (task.status === 'completed') {
       throw new BadRequestException('Task is already completed');
     }
@@ -313,10 +284,6 @@ export class TasksService {
 
     if (!task) throw new NotFoundException('Task not found');
 
-    if (task.assignedById !== reviewerId) {
-      throw new ForbiddenException('Only the original task assigner can review this submission');
-    }
-
     if (task.status !== 'pending_approval') {
       throw new BadRequestException('This task is not awaiting approval');
     }
@@ -354,17 +321,13 @@ export class TasksService {
     reviewNote: string,
     rating: number,
   ) {
-    const reviewer = await this.prisma.employee.findUnique({
-      where: { userId: reviewerUserId },
-    });
-
+    const reviewer = await this.prisma.employee.findUnique({ where: { userId: reviewerUserId } });
     if (!reviewer) throw new NotFoundException('Reviewer profile not found');
 
     const task = await this.prisma.task.findUnique({
       where: { id: taskId },
       include: { assignedTo: true },
     });
-
     if (!task) throw new NotFoundException('Task not found');
 
     if (task.assignedTo.mentorId !== reviewer.id) {
@@ -372,12 +335,7 @@ export class TasksService {
     }
 
     return this.prisma.taskReview.create({
-      data: {
-        taskId: task.id,
-        reviewedById: reviewer.id,
-        reviewNote,
-        rating,
-      },
+      data: { taskId: task.id, reviewedById: reviewer.id, reviewNote, rating },
     });
   }
 }
