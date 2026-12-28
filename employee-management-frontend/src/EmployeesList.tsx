@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from './AuthContext';
 import axios from 'axios';
-import { Mail, Briefcase, Key, X, Upload, FileText, UserPlus } from 'lucide-react';
+import { Mail, Briefcase, Key, X, Upload, FileText, UserPlus, Building2 } from 'lucide-react';
 
 export default function EmployeesList() {
   const { token } = useAuth();
   const [employees, setEmployees] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Add Employee Modal State
   const [showAddModal, setShowAddModal] = useState(false);
   const [newEmp, setNewEmp] = useState({
     fullName: '',
@@ -20,14 +19,12 @@ export default function EmployeesList() {
   });
   const [submitting, setSubmitting] = useState(false);
 
-  // Document Upload State
   const [showDocModal, setShowDocModal] = useState(false);
   const [selectedEmpId, setSelectedEmpId] = useState('');
   const [docName, setDocName] = useState('');
   const [docType, setDocType] = useState('offer');
   const [docFile, setDocFile] = useState<string | null>(null);
 
-  // Lock background scroll when any modal is open
   useEffect(() => {
     if (showAddModal || showDocModal) {
       document.body.style.overflow = 'hidden';
@@ -56,16 +53,13 @@ export default function EmployeesList() {
     fetchEmployees();
   }, [token]);
 
-  // Reset Password
   const handleResetPassword = async (userId: string, name: string) => {
     if (window.confirm(`Reset password for ${name} to 'Password123!'?`)) {
       try {
         await axios.post(
           `/api/admin/employees/${userId}/reset-password`,
           {},
-          {
-            headers: { Authorization: `Bearer ${token}` }
-          }
+          { headers: { Authorization: `Bearer ${token}` } }
         );
         alert('Password reset successfully!');
       } catch (error) {
@@ -74,7 +68,6 @@ export default function EmployeesList() {
     }
   };
 
-  // Create Employee
   const handleAddEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -93,7 +86,6 @@ export default function EmployeesList() {
     }
   };
 
-  // Handle Document File Upload (Convert to Base64)
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -114,12 +106,7 @@ export default function EmployeesList() {
     try {
       await axios.post(
         '/api/documents/upload',
-        {
-          employeeId: selectedEmpId,
-          name: docName,
-          type: docType,
-          fileData: docFile
-        },
+        { employeeId: selectedEmpId, name: docName, type: docType, fileData: docFile },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       alert('Document uploaded!');
@@ -134,6 +121,15 @@ export default function EmployeesList() {
   if (loading) {
     return <div className="text-center mt-20 text-white">Loading employees...</div>;
   }
+
+  // Filter out MD, then sort by ID ascending (numeric sort if possible)
+  const filteredAndSorted = employees
+    .filter((emp) => emp.roleTitle !== 'Managing Director')
+    .sort((a, b) => {
+      const aId = a.id ?? '';
+      const bId = b.id ?? '';
+      return aId.localeCompare(bId);
+    });
 
   return (
     <div>
@@ -155,14 +151,20 @@ export default function EmployeesList() {
         </button>
       </div>
 
-      {/* Employee Table (Glass Style with Horizontal Scroll) */}
+      {/* Employee Table */}
       <div className="bg-white/65 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 overflow-hidden">
         <div className="w-full overflow-x-auto">
-          <table className="min-w-[760px] w-full divide-y divide-slate-200/60">
+          <table className="min-w-[960px] w-full divide-y divide-slate-200/60">
             <thead className="bg-slate-900/5">
               <tr>
                 <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">
+                  Employee ID
+                </th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">
                   Name
+                </th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">
+                  Department
                 </th>
                 <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">
                   Role
@@ -176,67 +178,87 @@ export default function EmployeesList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/50">
-              {employees
-                .filter((emp) => emp.roleTitle !== 'Managing Director')
-                .map((emp) => (
-                  <tr key={emp.id} className="hover:bg-white/40 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <div className="h-10 w-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-700 font-bold mr-4 shrink-0">
-                          {emp.fullName.charAt(0)}
-                        </div>
-                        <div>
-                          <div className="text-sm font-bold text-slate-900">{emp.fullName}</div>
-                          {emp.isIntern && (
-                            <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
-                              Intern
-                            </span>
-                          )}
-                        </div>
+              {filteredAndSorted.map((emp) => (
+                <tr key={emp.id} className="hover:bg-white/40 transition-colors">
+                  {/* Employee ID */}
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span
+                      className="text-xs font-mono font-bold text-slate-700 bg-slate-100 px-2 py-1 rounded-md"
+                      title={emp.id}
+                    >
+                      {emp.id?.slice(0, 8)}…
+                    </span>
+                  </td>
+
+                  {/* Name */}
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <div className="h-10 w-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-700 font-bold mr-4 shrink-0">
+                        {emp.fullName.charAt(0)}
                       </div>
-                    </td>
-
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center text-sm text-slate-700 font-medium">
-                        <Briefcase className="w-4 h-4 mr-2 text-orange-500 shrink-0" />
-                        {emp.roleTitle}
+                      <div>
+                        <div className="text-sm font-bold text-slate-900">{emp.fullName}</div>
+                        {emp.isIntern && (
+                          <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
+                            Intern
+                          </span>
+                        )}
                       </div>
-                    </td>
+                    </div>
+                  </td>
 
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center text-sm text-slate-600">
-                        <Mail className="w-4 h-4 mr-2 text-slate-400 shrink-0" />
-                        {emp.email}
-                      </div>
-                    </td>
+                  {/* Department */}
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center text-sm text-slate-700 font-medium">
+                      <Building2 className="w-4 h-4 mr-2 text-teal-500 shrink-0" />
+                      {emp.department || '—'}
+                    </div>
+                  </td>
 
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                      <button
-                        onClick={() => {
-                          setSelectedEmpId(emp.id);
-                          setShowDocModal(true);
-                        }}
-                        className="inline-flex items-center text-purple-600 hover:text-purple-800 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 rounded-lg transition-colors"
-                        title="Upload Document"
-                      >
-                        <FileText className="w-4 h-4 mr-1" /> Docs
-                      </button>
+                  {/* Role */}
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center text-sm text-slate-700 font-medium">
+                      <Briefcase className="w-4 h-4 mr-2 text-orange-500 shrink-0" />
+                      {emp.roleTitle}
+                    </div>
+                  </td>
 
-                      <button
-                        onClick={() => handleResetPassword(emp.userId || emp.id, emp.fullName)}
-                        className="inline-flex items-center text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors"
-                      >
-                        <Key className="w-4 h-4 mr-1" /> Reset Pass
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                  {/* Contact */}
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center text-sm text-slate-600">
+                      <Mail className="w-4 h-4 mr-2 text-slate-400 shrink-0" />
+                      {emp.email}
+                    </div>
+                  </td>
+
+                  {/* Actions */}
+                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
+                    <button
+                      onClick={() => {
+                        setSelectedEmpId(emp.id);
+                        setShowDocModal(true);
+                      }}
+                      className="inline-flex items-center text-purple-600 hover:text-purple-800 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 rounded-lg transition-colors"
+                      title="Upload Document"
+                    >
+                      <FileText className="w-4 h-4 mr-1" /> Docs
+                    </button>
+
+                    <button
+                      onClick={() => handleResetPassword(emp.userId || emp.id, emp.fullName)}
+                      className="inline-flex items-center text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors"
+                    >
+                      <Key className="w-4 h-4 mr-1" /> Reset Pass
+                    </button>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* ADD EMPLOYEE MODAL (PORTAL TO BODY) */}
+      {/* ADD EMPLOYEE MODAL */}
       {showAddModal &&
         createPortal(
           <div
@@ -318,7 +340,7 @@ export default function EmployeesList() {
           document.body
         )}
 
-      {/* UPLOAD DOCUMENT MODAL (PORTAL TO BODY) */}
+      {/* UPLOAD DOCUMENT MODAL */}
       {showDocModal &&
         createPortal(
           <div
@@ -349,12 +371,8 @@ export default function EmployeesList() {
                     onChange={(e) => setDocType(e.target.value)}
                     className="w-full bg-white/10 border border-white/20 p-3 rounded-xl text-white text-sm outline-none"
                   >
-                    <option value="offer" className="bg-slate-900">
-                      Offer Letter
-                    </option>
-                    <option value="payslip" className="bg-slate-900">
-                      Payslip
-                    </option>
+                    <option value="offer" className="bg-slate-900">Offer Letter</option>
+                    <option value="payslip" className="bg-slate-900">Payslip</option>
                   </select>
                 </div>
 
