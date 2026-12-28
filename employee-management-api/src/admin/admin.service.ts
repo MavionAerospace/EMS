@@ -21,13 +21,15 @@ export class AdminService {
     return this.prisma.employee.findMany({
       select: {
         id: true,
+        employeeCode: true, 
         userId: true,
         fullName: true,
         roleTitle: true,
         email: true,
         isIntern: true,
+         department: true, 
       },
-      orderBy: { fullName: 'asc' },
+      orderBy: { employeeCode: 'asc' },
     });
   }
 
