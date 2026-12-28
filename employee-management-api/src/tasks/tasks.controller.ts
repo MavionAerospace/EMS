@@ -1,4 +1,3 @@
-
 import {
   Controller,
   Post,
@@ -19,7 +18,6 @@ import { Roles } from '../auth/roles.decorator.js';
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
-  // CREATE TASK
   @Post()
   @Roles('admin')
   createTask(@Body() body: any, @Request() req: any) {
@@ -29,36 +27,24 @@ export class TasksController {
     });
   }
 
-  // GET MY TASKS
   @Get('my-tasks')
   @Roles('employee', 'intern', 'special_employee', 'admin')
   getMyTasks(@Request() req: any) {
     return this.tasksService.getMyTasks(req.user.userId);
   }
 
-  // GET ALL TASKS
   @Get('all')
   @Roles('admin')
   getAllTasks() {
     return this.tasksService.getAllTasks();
   }
 
-  // SUBMIT TASK WITH COMPLETION DETAILS
   @Post(':id/submit')
   @Roles('employee', 'intern', 'special_employee', 'admin')
-  submitTask(
-    @Param('id') taskId: string,
-    @Body() body: any,
-    @Request() req: any,
-  ) {
-    return this.tasksService.submitTask(
-      taskId,
-      req.user.userId,
-      body,
-    );
+  submitTask(@Param('id') taskId: string, @Body() body: any, @Request() req: any) {
+    return this.tasksService.submitTask(taskId, req.user.userId, body);
   }
 
-  // SEND PROGRESS UPDATE
   @Post(':id/update')
   @Roles('employee', 'intern', 'special_employee', 'admin')
   sendUpdate(
@@ -66,27 +52,15 @@ export class TasksController {
     @Body('message') message: string,
     @Request() req: any,
   ) {
-    return this.tasksService.leadSendUpdate(
-      taskId,
-      req.user.userId,
-      message,
-    );
+    return this.tasksService.leadSendUpdate(taskId, req.user.userId, message);
   }
 
-  // REQUEST PROGRESS UPDATE
   @Post(':id/request-update')
   @Roles('admin')
-  requestUpdate(
-    @Param('id') taskId: string,
-    @Request() req: any,
-  ) {
-    return this.tasksService.requestUpdate(
-      taskId,
-      req.user.userId,
-    );
+  requestUpdate(@Param('id') taskId: string, @Request() req: any) {
+    return this.tasksService.requestUpdate(taskId, req.user.userId);
   }
 
-  // APPROVE OR REJECT TASK
   @Post(':id/review')
   @Roles('admin')
   reviewTask(
@@ -95,15 +69,9 @@ export class TasksController {
     @Body('feedback') feedback: string,
     @Request() req: any,
   ) {
-    return this.tasksService.reviewSubmission(
-      taskId,
-      req.user.userId,
-      action,
-      feedback,
-    );
+    return this.tasksService.reviewSubmission(taskId, req.user.userId, action, feedback);
   }
 
-  // MENTOR REVIEW
   @Post(':id/mentor-review')
   @Roles('employee', 'admin')
   reviewInternTask(
@@ -112,11 +80,6 @@ export class TasksController {
     @Body('rating') rating: number,
     @Request() req: any,
   ) {
-    return this.tasksService.reviewTask(
-      taskId,
-      req.user.userId,
-      reviewNote,
-      rating,
-    );
+    return this.tasksService.reviewTask(taskId, req.user.userId, reviewNote, rating);
   }
 }
