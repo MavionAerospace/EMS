@@ -129,16 +129,7 @@ export default function AdminDashboard() {
   const pendingTasks = allTasks.filter(t => t.status === 'pending_approval');
   const pendingTasksCount = pendingTasks.length;
 
-  const activeTaskCountByEmployee = allTasks.reduce<Record<string, number>>((acc, task) => {
-    const isActive = task.status !== 'completed';
-    const assignees = task.assignees || [];
-    if (isActive) {
-      assignees.forEach((a: any) => {
-        acc[a.employeeId] = (acc[a.employeeId] || 0) + 1;
-      });
-    }
-    return acc;
-  }, {});
+  
 
   return (
     <Layout>
