@@ -12,11 +12,9 @@ import {
   Send,
   Globe,
   AlertCircle,
-  
   ClipboardList,
   Sparkles,
   Crown,
-
   MessageSquare
 } from 'lucide-react';
 
@@ -34,7 +32,6 @@ export default function EmployeeDashboard() {
   const [logSuccess, setLogSuccess] = useState(false);
   const [submittingLog, setSubmittingLog] = useState(false);
 
-  // For lead update
   const [updateTaskId, setUpdateTaskId] = useState<string | null>(null);
   const [updateMessage, setUpdateMessage] = useState('');
   const [sendingUpdate, setSendingUpdate] = useState(false);
@@ -243,7 +240,6 @@ export default function EmployeeDashboard() {
 
       {/* ACTION CARDS */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 mb-8">
-        {/* DAILY ATTENDANCE CARD */}
         <div className="relative overflow-hidden p-5 md:p-7 rounded-2xl bg-white/65 backdrop-blur-xl border border-white/50 shadow-xl transition-all duration-300 hover:bg-white/75 hover:-translate-y-1 hover:shadow-2xl">
           <div className="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-orange-400/20 blur-2xl" />
           <div className="relative z-10">
@@ -278,7 +274,6 @@ export default function EmployeeDashboard() {
           </div>
         </div>
 
-        {/* EOD REPORT CARD */}
         <div className={`relative overflow-hidden p-5 md:p-7 rounded-2xl bg-white/65 backdrop-blur-xl border border-white/50 shadow-xl transition-all duration-300 hover:bg-white/75 hover:-translate-y-1 hover:shadow-2xl ${attendanceStatus === 'leave' ? 'opacity-60 cursor-not-allowed' : ''}`}>
           <div className="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-blue-400/20 blur-2xl" />
           <div className="relative z-10">
@@ -365,6 +360,8 @@ export default function EmployeeDashboard() {
             const isLead = taskLeadEmail
               ? taskLeadEmail === myEmail
               : assignedToEmail === myEmail;
+            const canSubmit = task.status === 'pending' || task.status === 'in_progress';
+
             return (
               <div key={task.id} className="relative overflow-hidden bg-white/65 backdrop-blur-xl rounded-2xl border border-white/50 shadow-xl p-5 md:p-6 flex flex-col h-full hover:bg-white/80 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300">
                 <div className={`absolute left-0 top-0 bottom-0 w-1 ${task.status === 'completed' ? 'bg-green-500' : task.priority === 'high' ? 'bg-red-500' : 'bg-orange-500'}`} />
@@ -385,7 +382,6 @@ export default function EmployeeDashboard() {
 
                 <p className="text-xs md:text-sm text-slate-600 mb-3 pl-2 flex-grow leading-relaxed">{task.description}</p>
 
-                {/* Assignees + Lead */}
                 {assignees.length > 0 && (
                   <div className="pl-2 mb-3 flex flex-wrap gap-1">
                     {assignees.map((a: any) => (
@@ -402,7 +398,6 @@ export default function EmployeeDashboard() {
                   </div>
                 )}
 
-                {/* Admin feedback */}
                 {task.feedback && (
                   <div className="mb-3 pl-2">
                     <div className="flex items-start gap-1.5 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">
@@ -412,46 +407,47 @@ export default function EmployeeDashboard() {
                   </div>
                 )}
 
-                {/* Task Footer */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-300/50 pt-4 mt-auto pl-2">
-                  <div className="flex items-center text-xs md:text-sm text-slate-600">
-                    <Clock size={16} className="mr-2 text-orange-500" />
-                    {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No due date'}
-                  </div>
+                <div className="flex items-center text-xs md:text-sm text-slate-600 pl-2 mb-3">
+                  <Clock size={16} className="mr-2 text-orange-500" />
+                  {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No due date'}
+                </div>
 
-                  {isLead && task.status !== 'completed' ? (
-                    <div className="flex flex-col gap-2 w-full sm:w-auto">
-                      {task.status === 'pending' || task.status === 'in_progress' ? (
-                       <button
-  onClick={() => setSelectedTask(task)}
-  className="bg-orange-500 text-white px-5 py-2.5 rounded-xl font-bold"
->
-  Submit Task →
-</button>
-                      ) : null}
-                      {task.status === 'pending_approval' ? (
-                        <span className="bg-orange-100 text-orange-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5">
-                          <ClipboardList size={14} /> Pending Approval
-                        </span>
-                      ) : null}
-                      {task.updateRequested && (
-                        <button
-                          onClick={() => setUpdateTaskId(task.id)}
-                          className="flex items-center justify-center gap-2 bg-blue-500 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-blue-600 transition-all"
-                        >
-                          <MessageSquare size={14} /> Send Update
-                        </button>
-                      )}
-                    </div>
-                  ) : (
-                    <span className={`flex items-center justify-center gap-1.5 font-semibold capitalize px-3 py-2 rounded-lg text-xs ${task.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
+                {/* Prominent Submit Task button — centered, full width */}
+                {isLead && task.status !== 'completed' && (
+                  <div className="pl-2 mt-auto space-y-2">
+                    {canSubmit && (
+                      <button
+                        onClick={() => setSelectedTask(task)}
+                        className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 to-orange-600 text-white px-5 py-3 rounded-xl font-bold text-sm shadow-lg hover:shadow-orange-500/40 hover:scale-[1.02] transition-all duration-300"
+                      >
+                        <Send size={16} /> Submit Task
+                      </button>
+                    )}
+                    {task.status === 'pending_approval' && (
+                      <div className="w-full bg-orange-100 text-orange-700 px-3 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5">
+                        <ClipboardList size={14} /> Pending Approval
+                      </div>
+                    )}
+                    {task.updateRequested && (
+                      <button
+                        onClick={() => setUpdateTaskId(task.id)}
+                        className="w-full flex items-center justify-center gap-2 bg-blue-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-blue-600 transition-all"
+                      >
+                        <MessageSquare size={14} /> Send Update
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {!isLead && (
+                  <div className="pl-2 mt-auto">
+                    <span className={`inline-flex items-center justify-center gap-1.5 font-semibold capitalize px-3 py-2 rounded-lg text-xs ${task.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
                       {task.status === 'completed' ? <CheckCircle size={14} /> : <ClipboardList size={14} />}
                       {task.status.replace('_', ' ')}
                     </span>
-                  )}
-                </div>
+                  </div>
+                )}
 
-                {/* Update form (inline) */}
                 {updateTaskId === task.id && (
                   <div className="mt-3 pl-2">
                     <textarea
@@ -484,7 +480,7 @@ export default function EmployeeDashboard() {
         </div>
       )}
 
-      {/* TASK SUBMISSION MODAL: opens when the lead clicks Submit Task */}
+      {/* TASK SUBMISSION MODAL */}
       {selectedTask && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
           <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
