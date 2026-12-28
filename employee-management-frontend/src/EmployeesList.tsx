@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from './AuthContext';
 import axios from 'axios';
-import { Mail, Briefcase, Key, X, Upload, FileText, UserPlus, Building2 } from 'lucide-react';
+import { Briefcase, Key, X, Upload, FileText, UserPlus, Building2 } from 'lucide-react';
 
 export default function EmployeesList() {
   const { token } = useAuth();
@@ -122,18 +122,14 @@ export default function EmployeesList() {
     return <div className="text-center mt-20 text-white">Loading employees...</div>;
   }
 
-  // Filter out MD, then sort by ID ascending (numeric sort if possible)
-  const filteredAndSorted = employees
-    .filter((emp) => emp.roleTitle !== 'Managing Director')
-    .sort((a, b) => {
-      const aId = a.id ?? '';
-      const bId = b.id ?? '';
-      return aId.localeCompare(bId);
-    });
+  // Sort by employeeCode ascending
+  const sorted = [...employees].sort((a, b) =>
+    (a.employeeCode || '').localeCompare(b.employeeCode || '')
+  );
 
   return (
     <div>
-      {/* Header with Add Button */}
+      {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
           <h2 className="text-2xl font-bold text-white drop-shadow-md">Employee Directory</h2>
@@ -154,7 +150,7 @@ export default function EmployeesList() {
       {/* Employee Table */}
       <div className="bg-white/65 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 overflow-hidden">
         <div className="w-full overflow-x-auto">
-          <table className="min-w-[960px] w-full divide-y divide-slate-200/60">
+          <table className="min-w-[820px] w-full divide-y divide-slate-200/60">
             <thead className="bg-slate-900/5">
               <tr>
                 <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">
@@ -169,42 +165,26 @@ export default function EmployeesList() {
                 <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">
                   Role
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase whitespace-nowrap">
-                  Contact
-                </th>
                 <th className="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase whitespace-nowrap">
                   Actions
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/50">
-              {filteredAndSorted.map((emp) => (
+              {sorted.map((emp) => (
                 <tr key={emp.id} className="hover:bg-white/40 transition-colors">
                   {/* Employee ID */}
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span
-                      className="text-xs font-mono font-bold text-slate-700 bg-slate-100 px-2 py-1 rounded-md"
-                      title={emp.id}
-                    >
-                      {emp.id?.slice(0, 8)}…
+                    <span className="text-xs font-mono font-bold text-slate-700 bg-slate-100 px-2 py-1 rounded-md">
+                      {emp.employeeCode || '—'}
                     </span>
                   </td>
 
-                  {/* Name */}
+                  {/* Name — just the name */}
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className="h-10 w-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-700 font-bold mr-4 shrink-0">
-                        {emp.fullName.charAt(0)}
-                      </div>
-                      <div>
-                        <div className="text-sm font-bold text-slate-900">{emp.fullName}</div>
-                        {emp.isIntern && (
-                          <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
-                            Intern
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                    <span className="text-sm font-bold text-slate-900">
+                      {emp.fullName}
+                    </span>
                   </td>
 
                   {/* Department */}
@@ -220,14 +200,6 @@ export default function EmployeesList() {
                     <div className="flex items-center text-sm text-slate-700 font-medium">
                       <Briefcase className="w-4 h-4 mr-2 text-orange-500 shrink-0" />
                       {emp.roleTitle}
-                    </div>
-                  </td>
-
-                  {/* Contact */}
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center text-sm text-slate-600">
-                      <Mail className="w-4 h-4 mr-2 text-slate-400 shrink-0" />
-                      {emp.email}
                     </div>
                   </td>
 
