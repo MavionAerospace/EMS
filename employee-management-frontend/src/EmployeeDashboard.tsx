@@ -227,7 +227,7 @@ export default function EmployeeDashboard() {
           </div>
           <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight leading-tight">
             {getGreeting()},{' '}
-            <span className="text-orange-400">{user?.name?.split(' ').pop() || 'Employee'}!</span>
+            <span className="text-orange-400">{(user?.name?.trim().split(/\s+/).pop()) || 'Employee'}!</span>
           </h2>
           <p className="text-slate-300 max-w-md text-sm md:text-base leading-relaxed mb-6 font-medium">
             Welcome to your workspace. Let's make today productive. Don't forget to mark your attendance and submit your EOD report.
