@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
 import axios from 'axios';
 import {
   Users, FileText, Calendar, CheckCircle, Clock,
-   MessageSquare, Crown, Send, AlertCircle
+  MessageSquare, Crown, Send, AlertCircle
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -16,10 +17,8 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [todayStats, setTodayStats] = useState({ leave: 0, wfh: 0, absent: 0 });
 
-  // Status message (approve / reject success)
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error' | ''; text: string }>({ type: '', text: '' });
 
-  // Feedback modal
   const [feedbackTaskId, setFeedbackTaskId] = useState<string | null>(null);
   const [feedbackText, setFeedbackText] = useState('');
   const [sendingFeedback, setSendingFeedback] = useState(false);
@@ -155,7 +154,6 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Status message */}
       {statusMsg.text && (
         <div className={`mb-6 p-4 rounded-xl font-bold flex items-center gap-2 shadow-lg ${
           statusMsg.type === 'success'
@@ -167,7 +165,7 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* Top Row: Main Stats */}
+      {/* Top Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
         <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-orange-400 to-amber-600 text-white">
           <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
@@ -199,7 +197,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Second Row: Detailed Stats */}
+      {/* Second Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
         <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-green-500 to-emerald-600 text-white">
           <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
@@ -294,7 +292,7 @@ export default function AdminDashboard() {
         )}
       </div>
 
-      {/* Tasks Pending Approval — UPGRADED */}
+      {/* Tasks Pending Approval */}
       <div className="mb-8 bg-white/65 backdrop-blur-xl shadow-xl rounded-2xl border border-white/50 overflow-hidden">
         <div className="px-6 py-4 border-b border-white/40 bg-white/40">
           <h3 className="text-lg font-bold text-slate-900 flex items-center">
@@ -309,13 +307,11 @@ export default function AdminDashboard() {
               const latestSubmission = task.submissions?.[0];
               const assignees = task.assignees || [];
               const isGroup = assignees.length > 1;
-              const assignerName =
-                task.assignedBy?.employee?.fullName || task.assignedBy?.email || 'Unknown';
+              const assignerName = task.assignedBy?.employee?.fullName || task.assignedBy?.email || 'Unknown';
               const assignerRole = task.assignedBy?.employee?.roleTitle || '';
 
               return (
                 <div key={task.id} className="p-6 hover:bg-white/40 transition-colors">
-                  {/* Task header */}
                   <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
                     <div className="flex-1 min-w-0">
                       <h4 className="text-base font-bold text-slate-900">{task.title}</h4>
@@ -335,28 +331,20 @@ export default function AdminDashboard() {
                     </div>
                   </div>
 
-                  {/* Meta row: assigned by + team */}
                   <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-600 mb-3">
                     <div className="flex items-center gap-1.5">
                       <Send size={12} className="text-orange-500" />
                       <span className="font-medium">Assigned by:</span>
-                      <span className="font-bold text-slate-800">
-                        {assignerName}
-                      </span>
-                      {assignerRole && (
-                        <span className="text-slate-500">({assignerRole})</span>
-                      )}
+                      <span className="font-bold text-slate-800">{assignerName}</span>
+                      {assignerRole && <span className="text-slate-500">({assignerRole})</span>}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Crown size={12} className="text-orange-500" />
                       <span className="font-medium">Lead:</span>
-                      <span className="font-bold text-slate-800">
-                        {task.lead?.fullName || 'N/A'}
-                      </span>
+                      <span className="font-bold text-slate-800">{task.lead?.fullName || 'N/A'}</span>
                     </div>
                   </div>
 
-                  {/* Team */}
                   <div className="flex flex-wrap gap-1 mb-4">
                     {assignees.map((a: any) => (
                       <span
@@ -371,7 +359,6 @@ export default function AdminDashboard() {
                     ))}
                   </div>
 
-                  {/* Submission details */}
                   {latestSubmission ? (
                     <div className="bg-white/70 border border-slate-200 rounded-xl p-4 mb-4 space-y-3">
                       <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
@@ -396,12 +383,9 @@ export default function AdminDashboard() {
                         </div>
                       )}
 
-                      {/* Contributions per member */}
                       {latestSubmission.contributions && latestSubmission.contributions.length > 0 && (
                         <div className="pt-2 border-t border-slate-200">
-                          <p className="text-xs font-bold text-slate-700 mb-2">
-                            What each member did:
-                          </p>
+                          <p className="text-xs font-bold text-slate-700 mb-2">What each member did:</p>
                           <div className="space-y-1.5">
                             {latestSubmission.contributions.map((c: any, idx: number) => (
                               <div key={idx} className="flex items-start gap-2 text-xs">
@@ -419,7 +403,6 @@ export default function AdminDashboard() {
                     <div className="text-xs text-slate-500 italic mb-4">No submission details available.</div>
                   )}
 
-                  {/* Action buttons */}
                   <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => handleTaskApprove(task.id, 'approve')}
@@ -483,10 +466,10 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Feedback Modal */}
-      {feedbackTaskId && (
-        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-lg w-full">
+      {/* Feedback Modal — via portal */}
+      {feedbackTaskId && createPortal(
+        <div className="fixed inset-0 z-[999] bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center">
+          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center gap-2 mb-4">
               <MessageSquare className="text-orange-500" size={22} />
               <h3 className="text-lg font-bold text-slate-900">Send Feedback</h3>
@@ -514,15 +497,12 @@ export default function AdminDashboard() {
                 disabled={sendingFeedback}
                 className="px-4 py-2 rounded-lg bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-60 flex items-center gap-1.5"
               >
-                {sendingFeedback ? (
-                  <>Sending...</>
-                ) : (
-                  <><Send size={14} /> Send Feedback</>
-                )}
+                {sendingFeedback ? 'Sending...' : <><Send size={14} /> Send Feedback</>}
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </Layout>
   );
