@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
 import axios from 'axios';
-import { Users, FileText, Calendar, CheckCircle, Clock } from 'lucide-react';
+import {
+  Users, FileText, Calendar, CheckCircle, Clock,
+  XCircle, MessageSquare, Crown, Send, AlertCircle
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function AdminDashboard() {
@@ -12,6 +15,14 @@ export default function AdminDashboard() {
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [todayStats, setTodayStats] = useState({ leave: 0, wfh: 0, absent: 0 });
+
+  // Status message (approve / reject success)
+  const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error' | ''; text: string }>({ type: '', text: '' });
+
+  // Feedback modal
+  const [feedbackTaskId, setFeedbackTaskId] = useState<string | null>(null);
+  const [feedbackText, setFeedbackText] = useState('');
+  const [sendingFeedback, setSendingFeedback] = useState(false);
 
   const fetchDashboard = async () => {
     try {
@@ -47,7 +58,6 @@ export default function AdminDashboard() {
       } catch (attErr) {
         console.error('Failed to fetch today attendance breakdown', attErr);
       }
-
     } catch (error) {
       console.error('Failed to fetch dashboard', error);
     } finally {
@@ -59,13 +69,41 @@ export default function AdminDashboard() {
     fetchDashboard();
   }, [token]);
 
-  const handleTaskApprove = async (taskId: string, action: 'approve' | 'reject') => {
+  const showStatus = (type: 'success' | 'error', text: string) => {
+    setStatusMsg({ type, text });
+    setTimeout(() => setStatusMsg({ type: '', text: '' }), 4000);
+  };
+
+  const handleTaskApprove = async (taskId: string, action: 'approve' | 'reject', feedback?: string) => {
     try {
-      await axios.post(`/api/tasks/${taskId}/review`, { action }, {
+      await axios.post(`/api/tasks/${taskId}/review`, { action, feedback }, {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (action === 'approve') {
+        showStatus('success', 'Task approved successfully! It has been moved to completed.');
+      } else {
+        showStatus('success', 'Feedback sent to the team. They will need to revise and resubmit.');
+      }
       fetchDashboard();
-    } catch (error) { console.error(error); }
+    } catch (error: any) {
+      showStatus('error', error.response?.data?.message || 'Failed to review task.');
+    }
+  };
+
+  const submitFeedback = async () => {
+    if (!feedbackTaskId) return;
+    if (!feedbackText.trim()) {
+      showStatus('error', 'Please write feedback before sending.');
+      return;
+    }
+    setSendingFeedback(true);
+    try {
+      await handleTaskApprove(feedbackTaskId, 'reject', feedbackText.trim());
+      setFeedbackTaskId(null);
+      setFeedbackText('');
+    } finally {
+      setSendingFeedback(false);
+    }
   };
 
   const handleRequestReview = async (id: string, action: 'approve' | 'reject') => {
@@ -73,6 +111,7 @@ export default function AdminDashboard() {
       await axios.post(`/api/requests/${id}/review`, { action }, {
         headers: { Authorization: `Bearer ${token}` }
       });
+      showStatus('success', action === 'approve' ? 'Request approved.' : 'Request rejected.');
       fetchDashboard();
     } catch (error) { console.error(error); }
   };
@@ -92,10 +131,12 @@ export default function AdminDashboard() {
   const pendingTasksCount = pendingTasks.length;
 
   const activeTaskCountByEmployee = allTasks.reduce<Record<string, number>>((acc, task) => {
-    const isApproved = task.status === 'approved';
-    const assigneeId = task.assignedTo?.id ?? task.assignedToId;
-    if (isApproved && assigneeId) {
-      acc[assigneeId] = (acc[assigneeId] || 0) + 1;
+    const isActive = task.status !== 'completed';
+    const assignees = task.assignees || [];
+    if (isActive) {
+      assignees.forEach((a: any) => {
+        acc[a.employeeId] = (acc[a.employeeId] || 0) + 1;
+      });
     }
     return acc;
   }, {});
@@ -114,9 +155,20 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Top Row: Main Stats (2 cards) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+      {/* Status message */}
+      {statusMsg.text && (
+        <div className={`mb-6 p-4 rounded-xl font-bold flex items-center gap-2 shadow-lg ${
+          statusMsg.type === 'success'
+            ? 'bg-green-500/20 text-green-100 border border-green-400/30'
+            : 'bg-red-500/20 text-red-100 border border-red-400/30'
+        }`}>
+          {statusMsg.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
+          {statusMsg.text}
+        </div>
+      )}
 
+      {/* Top Row: Main Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
         <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-orange-400 to-amber-600 text-white">
           <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
             <Users className="w-28 h-28" />
@@ -147,10 +199,8 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Second Row: Detailed Stats (3 cards) */}
+      {/* Second Row: Detailed Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
-
-        {/* 1. Attendance Today - Green */}
         <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-green-500 to-emerald-600 text-white">
           <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
             <CheckCircle className="w-28 h-28" />
@@ -167,7 +217,6 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* 2. Leave / WFH / Absent Breakdown - Orange */}
         <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-amber-500 to-orange-600 text-white">
           <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
             <Calendar className="w-28 h-28" />
@@ -194,7 +243,6 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* 3. Tasks Pending Approval - Red/Rose */}
         <div className="relative overflow-hidden rounded-2xl p-5 shadow-xl border border-white/20 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-rose-500 to-red-600 text-white">
           <div className="absolute -right-6 -bottom-6 opacity-20 pointer-events-none">
             <Clock className="w-28 h-28" />
@@ -212,7 +260,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* 1. Leave & WFH Requests Table */}
+      {/* Leave & WFH Requests */}
       <div className="mb-8 bg-white/65 backdrop-blur-xl shadow-xl rounded-2xl border border-white/50 overflow-hidden">
         <div className="px-6 py-4 border-b border-white/40 bg-white/40">
           <h3 className="text-lg font-bold text-slate-900 flex items-center">
@@ -246,7 +294,7 @@ export default function AdminDashboard() {
         )}
       </div>
 
-      {/* 2. Tasks Pending Approval Table */}
+      {/* Tasks Pending Approval — UPGRADED */}
       <div className="mb-8 bg-white/65 backdrop-blur-xl shadow-xl rounded-2xl border border-white/50 overflow-hidden">
         <div className="px-6 py-4 border-b border-white/40 bg-white/40">
           <h3 className="text-lg font-bold text-slate-900 flex items-center">
@@ -256,28 +304,147 @@ export default function AdminDashboard() {
         {pendingTasks.length === 0 ? (
           <div className="p-6 text-sm text-slate-500 italic">No tasks pending approval.</div>
         ) : (
-          <div className="w-full overflow-x-auto">
-            <table className="min-w-[520px] w-full divide-y divide-slate-200/50">
-              <tbody className="divide-y divide-slate-200/50">
-                {pendingTasks.map(task => (
-                  <tr key={task.id} className="hover:bg-white/40 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-bold text-slate-900">{task.title}</div>
-                      <div className="text-xs text-slate-600">By: {task.assignedTo.fullName}</div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-bold">
-                      <button onClick={() => handleTaskApprove(task.id, 'approve')} className="text-green-600 hover:text-green-800 mr-4">Approve</button>
-                      <button onClick={() => handleTaskApprove(task.id, 'reject')} className="text-red-600 hover:text-red-800">Send Back</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="divide-y divide-slate-200/50">
+            {pendingTasks.map(task => {
+              const latestSubmission = task.submissions?.[0];
+              const assignees = task.assignees || [];
+              const isGroup = assignees.length > 1;
+              const assignerName =
+                task.assignedBy?.employee?.fullName || task.assignedBy?.email || 'Unknown';
+              const assignerRole = task.assignedBy?.employee?.roleTitle || '';
+
+              return (
+                <div key={task.id} className="p-6 hover:bg-white/40 transition-colors">
+                  {/* Task header */}
+                  <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-base font-bold text-slate-900">{task.title}</h4>
+                      <p className="text-xs text-slate-600 mt-0.5">{task.description}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`px-2.5 py-1 text-[10px] font-bold rounded-full ${
+                        task.priority === 'high' ? 'bg-red-100 text-red-700'
+                        : task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800'
+                        : 'bg-blue-100 text-blue-700'
+                      }`}>
+                        {task.priority.toUpperCase()}
+                      </span>
+                      <span className="px-2.5 py-1 text-[10px] font-bold rounded-full bg-orange-100 text-orange-700">
+                        {isGroup ? 'GROUP TASK' : 'INDIVIDUAL'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Meta row: assigned by + team */}
+                  <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-600 mb-3">
+                    <div className="flex items-center gap-1.5">
+                      <Send size={12} className="text-orange-500" />
+                      <span className="font-medium">Assigned by:</span>
+                      <span className="font-bold text-slate-800">
+                        {assignerName}
+                      </span>
+                      {assignerRole && (
+                        <span className="text-slate-500">({assignerRole})</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Crown size={12} className="text-orange-500" />
+                      <span className="font-medium">Lead:</span>
+                      <span className="font-bold text-slate-800">
+                        {task.lead?.fullName || 'N/A'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Team */}
+                  <div className="flex flex-wrap gap-1 mb-4">
+                    {assignees.map((a: any) => (
+                      <span
+                        key={a.id}
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                          a.isLead ? 'bg-orange-100 text-orange-700' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {a.isLead && <Crown size={9} className="inline mr-0.5" />}
+                        {a.employee.fullName}
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Submission details */}
+                  {latestSubmission ? (
+                    <div className="bg-white/70 border border-slate-200 rounded-xl p-4 mb-4 space-y-3">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                        <MessageSquare size={14} className="text-orange-500" />
+                        SUBMISSION FROM LEAD
+                        <span className="text-slate-400 font-normal">
+                          · {new Date(latestSubmission.createdAt).toLocaleString('en-IN', {
+                            day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+                          })}
+                        </span>
+                      </div>
+
+                      <div className="text-xs text-slate-700">
+                        <strong className="text-slate-900">Summary:</strong> {latestSubmission.summary}
+                      </div>
+                      <div className="text-xs text-slate-700">
+                        <strong className="text-slate-900">Work completed:</strong> {latestSubmission.workCompleted}
+                      </div>
+                      {latestSubmission.challenges && (
+                        <div className="text-xs text-slate-700">
+                          <strong className="text-slate-900">Challenges:</strong> {latestSubmission.challenges}
+                        </div>
+                      )}
+
+                      {/* Contributions per member */}
+                      {latestSubmission.contributions && latestSubmission.contributions.length > 0 && (
+                        <div className="pt-2 border-t border-slate-200">
+                          <p className="text-xs font-bold text-slate-700 mb-2">
+                            What each member did:
+                          </p>
+                          <div className="space-y-1.5">
+                            {latestSubmission.contributions.map((c: any, idx: number) => (
+                              <div key={idx} className="flex items-start gap-2 text-xs">
+                                <span className="px-2 py-0.5 bg-orange-100 text-orange-700 rounded-full font-bold shrink-0">
+                                  {c.employeeName}
+                                </span>
+                                <span className="text-slate-700">{c.work}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-slate-500 italic mb-4">No submission details available.</div>
+                  )}
+
+                  {/* Action buttons */}
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => handleTaskApprove(task.id, 'approve')}
+                      className="flex items-center gap-1.5 bg-green-500 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-green-600 shadow-md transition-all"
+                    >
+                      <CheckCircle size={14} /> Approve
+                    </button>
+                    <button
+                      onClick={() => {
+                        setFeedbackTaskId(task.id);
+                        setFeedbackText('');
+                      }}
+                      className="flex items-center gap-1.5 bg-orange-500 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-orange-600 shadow-md transition-all"
+                    >
+                      <MessageSquare size={14} /> Send Feedback
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
 
-      {/* 3. Workload Table */}
+      {/* Workload Table */}
       <div className="bg-white/65 backdrop-blur-xl shadow-xl rounded-2xl border border-white/50 overflow-hidden">
         <div className="px-6 py-4 border-b border-white/40 bg-white/40">
           <h3 className="text-lg font-bold text-slate-900">Current Workload</h3>
@@ -315,6 +482,48 @@ export default function AdminDashboard() {
           </table>
         </div>
       </div>
+
+      {/* Feedback Modal */}
+      {feedbackTaskId && (
+        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center">
+          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-lg w-full">
+            <div className="flex items-center gap-2 mb-4">
+              <MessageSquare className="text-orange-500" size={22} />
+              <h3 className="text-lg font-bold text-slate-900">Send Feedback</h3>
+            </div>
+            <p className="text-xs text-slate-600 mb-3">
+              This feedback will be sent to the entire team. They will need to revise and resubmit.
+            </p>
+            <textarea
+              rows={4}
+              value={feedbackText}
+              onChange={(e) => setFeedbackText(e.target.value)}
+              placeholder="Write your feedback here..."
+              className="w-full border border-slate-300 rounded-xl p-3 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-orange-400 mb-4 resize-y"
+            />
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => { setFeedbackTaskId(null); setFeedbackText(''); }}
+                disabled={sendingFeedback}
+                className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 font-bold text-sm hover:bg-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={submitFeedback}
+                disabled={sendingFeedback}
+                className="px-4 py-2 rounded-lg bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-60 flex items-center gap-1.5"
+              >
+                {sendingFeedback ? (
+                  <>Sending...</>
+                ) : (
+                  <><Send size={14} /> Send Feedback</>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }
