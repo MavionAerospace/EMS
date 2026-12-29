@@ -101,7 +101,8 @@ export default function ToDoList() {
 
   return (
     <Layout>
-      <div className="max-w-xl mx-auto bg-white rounded-3xl shadow-2xl p-6 sm:p-8 border border-slate-200">
+      {/* Outer glass card matching Leave / WFH card style */}
+      <div className="max-w-xl mx-auto bg-white/65 backdrop-blur-xl rounded-3xl shadow-xl p-6 sm:p-8 border border-white/50">
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
@@ -110,11 +111,11 @@ export default function ToDoList() {
         </div>
 
         {/* Keep it Up Card */}
-        <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5 sm:p-6 mb-6 shadow-sm">
+        <div className="rounded-2xl bg-white/60 backdrop-blur-md border border-white/50 p-5 sm:p-6 mb-6 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex-1">
               <p className="text-slate-900 font-bold text-lg mb-3">Keep it Up!</p>
-              <div className="h-2.5 w-full bg-slate-200 rounded-full overflow-hidden">
+              <div className="h-2.5 w-full bg-slate-200/80 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-gradient-to-r from-orange-500 to-orange-400 rounded-full transition-all duration-500"
                   style={{ width: `${progressPercent}%` }}
@@ -135,7 +136,7 @@ export default function ToDoList() {
             onChange={(e) => setNewTask(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && addTodo()}
             placeholder="Add a new task..."
-            className="flex-1 bg-white border border-slate-300 rounded-full px-5 py-3 text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
+            className="flex-1 bg-white/70 border border-white/60 rounded-full px-5 py-3 text-slate-800 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
           />
           <button
             onClick={addTodo}
@@ -147,9 +148,9 @@ export default function ToDoList() {
 
         {/* Todo List */}
         {loading ? (
-          <p className="text-center text-slate-500 py-6">Loading tasks...</p>
+          <p className="text-center text-slate-600 py-6">Loading tasks...</p>
         ) : todos.length === 0 ? (
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-8 text-center text-slate-500">
+          <div className="bg-white/60 border border-white/50 rounded-2xl p-8 text-center text-slate-600">
             No tasks yet. Add your first task above!
           </div>
         ) : (
@@ -157,7 +158,7 @@ export default function ToDoList() {
             {todos.map(todo => (
               <div
                 key={todo.id}
-                className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-full px-4 py-3 shadow-sm"
+                className="flex items-center gap-3 bg-white/60 backdrop-blur-md border border-white/50 rounded-full px-4 py-3 shadow-sm"
               >
                 {/* Check / Uncheck */}
                 <button
@@ -177,7 +178,7 @@ export default function ToDoList() {
                     value={editText}
                     onChange={(e) => setEditText(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && saveEdit(todo.id)}
-                    className="flex-1 bg-white border border-orange-300 rounded-full px-4 py-1.5 text-slate-800 text-sm outline-none focus:ring-2 focus:ring-orange-400"
+                    className="flex-1 bg-white/80 border border-orange-300 rounded-full px-4 py-1.5 text-slate-800 text-sm outline-none focus:ring-2 focus:ring-orange-400"
                     autoFocus
                   />
                 ) : (
