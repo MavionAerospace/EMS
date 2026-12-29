@@ -2,54 +2,39 @@ import { useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
 import axios from 'axios';
-import { CheckCircle, XCircle, FileCheck } from 'lucide-react';
+import { FileCheck, Calendar, CheckCircle } from 'lucide-react';
 
 export default function EODReports() {
   const { token } = useAuth();
-  const [logs, setLogs] = useState<any[]>([]);
+  const [eodDate, setEodDate] = useState(new Date().toISOString().split('T')[0]);
+  const [eodByDate, setEodByDate] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchLogs = async () => {
+  const fetchByDate = async (date: string) => {
+    setLoading(true);
     try {
-      const res = await axios.get('/api/worklogs/all', {
+      const res = await axios.get(`/api/worklogs/by-date?date=${date}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setLogs(res.data);
+      setEodByDate(res.data);
     } catch (error) {
-      console.error('Failed to fetch logs', error);
+      console.error('Failed to fetch EODs by date', error);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchLogs();
-  }, [token]);
+    fetchByDate(eodDate);
+  }, [eodDate, token]);
 
-  const handleReview = async (logId: string, status: 'approved' | 'rejected') => {
-    try {
-      await axios.patch(`/api/worklogs/${logId}/review`, { status }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      fetchLogs();
-    } catch (error) {
-      console.error('Failed to review log', error);
-      alert('Failed to review log.');
-    }
-  };
+  const submittedCount = eodByDate.filter(e => e.submitted).length;
+  const totalForDate = eodByDate.length;
 
-  if (loading) {
-    return (
-      <Layout>
-        <div className="min-h-[60vh] flex flex-col items-center justify-center">
-          <div className="w-14 h-14 border-4 border-white/30 border-t-orange-500 rounded-full animate-spin mb-5" />
-          <p className="text-white font-semibold text-lg drop-shadow-lg">Loading reports...</p>
-        </div>
-      </Layout>
-    );
-  }
-
-  const pendingLogs = logs.filter(log => log.status === 'pending');
+  const todayStr = new Date().toISOString().split('T')[0];
+  const yesterdayDate = new Date();
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterdayStr = yesterdayDate.toISOString().split('T')[0];
 
   return (
     <Layout>
@@ -59,61 +44,121 @@ export default function EODReports() {
           EOD Reports
         </h2>
         <p className="text-slate-200 mt-1 drop-shadow-sm">
-          View and optionally approve daily work reports. Attendance is already marked present on clock-in.
+          View all submitted EOD reports by date — every employee, submitted or not.
         </p>
       </div>
 
-      {pendingLogs.length === 0 ? (
+      {/* Date controls */}
+      <div className="bg-white/65 backdrop-blur-xl p-5 rounded-2xl shadow-xl border border-white/50 mb-6 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+        <div className="flex items-center gap-3 bg-white/80 px-4 py-2 rounded-xl border border-slate-200">
+          <Calendar className="w-5 h-5 text-orange-500" />
+          <input
+            type="date"
+            value={eodDate}
+            max={todayStr}
+            onChange={(e) => setEodDate(e.target.value)}
+            className="focus:outline-none text-slate-800 font-bold bg-transparent"
+          />
+        </div>
+
+        <div className="flex gap-2">
+          <button
+            onClick={() => setEodDate(todayStr)}
+            className={`px-4 py-2 text-sm font-bold rounded-lg transition-all ${
+              eodDate === todayStr
+                ? 'bg-orange-500 text-white shadow-md'
+                : 'bg-white/80 text-slate-600 hover:text-orange-600'
+            }`}
+          >
+            Today
+          </button>
+          <button
+            onClick={() => setEodDate(yesterdayStr)}
+            className={`px-4 py-2 text-sm font-bold rounded-lg transition-all ${
+              eodDate === yesterdayStr
+                ? 'bg-orange-500 text-white shadow-md'
+                : 'bg-white/80 text-slate-600 hover:text-orange-600'
+            }`}
+          >
+            Yesterday
+          </button>
+        </div>
+      </div>
+
+      {/* Summary bar */}
+      <div className="mb-4 px-2 flex items-center justify-between text-xs font-bold text-slate-200">
+        <span className="drop-shadow-sm">
+          {new Date(eodDate).toLocaleDateString('en-IN', {
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+          })}
+        </span>
+        <span className="flex items-center gap-2 drop-shadow-sm">
+          <span className="text-green-300">{submittedCount} submitted</span>
+          <span className="text-slate-400">·</span>
+          <span>{totalForDate - submittedCount} not submitted</span>
+        </span>
+      </div>
+
+      {loading ? (
+        <div className="min-h-[40vh] flex flex-col items-center justify-center">
+          <div className="w-14 h-14 border-4 border-white/30 border-t-orange-500 rounded-full animate-spin mb-5" />
+          <p className="text-white font-semibold text-lg drop-shadow-lg">Loading reports...</p>
+        </div>
+      ) : eodByDate.length === 0 ? (
         <div className="bg-white/65 backdrop-blur-xl p-10 rounded-2xl shadow-xl border border-white/50 text-center">
           <div className="w-20 h-20 rounded-2xl bg-green-500/15 flex items-center justify-center mx-auto mb-5">
             <CheckCircle className="w-10 h-10 text-green-600" />
           </div>
-          <h3 className="text-lg font-bold text-slate-900 mb-1">All caught up!</h3>
-          <p className="text-slate-600 text-sm">No pending EOD reports to review.</p>
+          <h3 className="text-lg font-bold text-slate-900 mb-1">No employees found</h3>
+          <p className="text-slate-600 text-sm">Nothing to show for this date.</p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {pendingLogs.map(log => (
-            <div 
-              key={log.id} 
-              className="bg-white/65 backdrop-blur-xl p-6 rounded-2xl shadow-xl border border-white/50 flex flex-col md:flex-row gap-6 items-start hover:bg-white/75 hover:-translate-y-0.5 transition-all duration-300"
-            >
-              <div className="flex-1">
-                <div className="flex flex-wrap items-center gap-2 mb-3">
-                  <span className="font-bold text-slate-900 text-lg">{log.employee.fullName}</span>
-                  <span className="px-2.5 py-1 bg-orange-100 text-orange-700 rounded-full text-xs font-bold">
-                    {log.employee.roleTitle}
+        <div className="bg-white/65 backdrop-blur-xl shadow-xl rounded-2xl border border-white/50 overflow-hidden">
+          <div className="divide-y divide-slate-200/50">
+            {eodByDate.map((entry) => (
+              <div
+                key={entry.employeeId}
+                className={`p-5 transition-colors ${entry.submitted ? 'hover:bg-white/40' : 'bg-slate-50/40'}`}
+              >
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <span className="text-xs font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
+                    {entry.employeeCode || '—'}
                   </span>
-                  <span className="text-xs font-medium text-slate-500 ml-auto">
-                    {new Date(log.date).toLocaleString('en-IN', { 
-                      weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' 
-                    })}
-                  </span>
+                  <span className="text-sm font-bold text-slate-900">{entry.fullName}</span>
+                  <span className="text-xs text-slate-500">· {entry.roleTitle}</span>
+                  <span className="text-xs text-slate-500">· {entry.department || '—'}</span>
+                  {entry.isIntern && (
+                    <span className="text-[10px] font-bold uppercase bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
+                      Intern
+                    </span>
+                  )}
+                  {entry.submitted ? (
+                    <span className="ml-auto text-xs text-slate-400">
+                      Submitted at {new Date(entry.submittedAt).toLocaleTimeString('en-IN', {
+                        hour: '2-digit', minute: '2-digit'
+                      })}
+                    </span>
+                  ) : (
+                    <span className="ml-auto text-[10px] font-bold uppercase bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full">
+                      Not Submitted
+                    </span>
+                  )}
                 </div>
-                
-                <div className="bg-white/50 p-4 rounded-xl border border-white/40 mb-5">
-                  <p className="text-sm text-slate-700 font-medium whitespace-pre-wrap leading-relaxed">
-                    {log.description}
+
+                {entry.submitted ? (
+                  <div className="bg-white/70 border border-slate-200 rounded-xl p-4 mt-2">
+                    <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
+                      {entry.description}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-400 italic mt-2 pl-1">
+                    No EOD report submitted for this date.
                   </p>
-                </div>
-                
-                <div className="flex flex-wrap gap-3">
-                  <button 
-                    onClick={() => handleReview(log.id, 'approved')} 
-                    className="flex items-center bg-orange-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-orange-600 shadow-lg hover:shadow-orange-500/30 transition-all duration-300"
-                  >
-                    <CheckCircle className="w-4 h-4 mr-2" /> Mark as Reviewed
-                  </button>
-                  <button 
-                    onClick={() => handleReview(log.id, 'rejected')} 
-                    className="flex items-center bg-red-500/10 text-red-600 border border-red-300/50 px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-red-500/20 transition-all duration-300"
-                  >
-                    <XCircle className="w-4 h-4 mr-2" /> Reject
-                  </button>
-                </div>
+                )}
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
     </Layout>
