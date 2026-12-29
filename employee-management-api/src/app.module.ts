@@ -5,7 +5,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ConfigModule } from '@nestjs/config'; // <-- Add this
 import {RequestsModule} from './requests/requests.module.js';
-
+import { TodosModule } from './todos/todos.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
 import { AttendenceModule } from './attendence/attendence.module.js';
@@ -23,6 +23,7 @@ import { DocumentsModule } from './documents/documents.module.js';
      AttendenceModule,
      RequestsModule,
      WorklogsModule,
+      TodosModule,
      AnnouncementsModule,
      DocumentsModule,
      
