@@ -6,12 +6,15 @@ let appPromise: Promise<any> | undefined;
 
 const ALLOWED_ORIGINS = [
   'http://localhost:5173',
+  'http://localhost:3000',
   'https://ems-frontend-rust-eight.vercel.app',
   'https://ems.mavionaerospace.com',
 ];
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    logger: ['error', 'warn'],
+  });
 
   app.setGlobalPrefix('api');
 
@@ -20,6 +23,7 @@ async function bootstrap() {
 
   app.enableCors({
     origin: (origin, callback) => {
+      // Allow requests with no origin (curl, Postman, server-to-server)
       if (!origin || ALLOWED_ORIGINS.includes(origin)) {
         callback(null, true);
       } else {
@@ -40,18 +44,32 @@ export default async function handler(req: any, res: any) {
   const origin = req.headers?.origin;
   const isAllowedOrigin = origin && ALLOWED_ORIGINS.includes(origin);
 
+  // 1. Always attach CORS headers first (even for errors or preflight)
   if (isAllowedOrigin) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader(
+      'Access-Control-Allow-Methods',
+      'GET,POST,PUT,PATCH,DELETE,OPTIONS'
+    );
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type, Authorization'
+    );
     res.setHeader('Vary', 'Origin');
   }
 
+  // 2. Quick health check to verify function is alive & CORS works
+  if (req.url === '/api/health' || req.url === '/health') {
+    return res.status(200).json({ ok: true, time: new Date().toISOString() });
+  }
+
+  // 3. Respond to preflight OPTIONS immediately before NestJS touches it
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
 
+  // 4. Boot NestJS and forward request
   try {
     if (!appPromise) {
       appPromise = bootstrap();
