@@ -21,10 +21,8 @@ async function bootstrap() {
 }
 
 export default async function handler(req: any, res: any) {
-  // 1. Get the origin from the request
   const origin = req.headers?.origin;
 
-  // 2. ALWAYS set CORS headers immediately if there is an origin
   if (origin) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -33,17 +31,14 @@ export default async function handler(req: any, res: any) {
     res.setHeader('Vary', 'Origin');
   }
 
-  // 3. Answer preflight OPTIONS immediately with 204
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
 
-  // 4. Health check
   if (req.url === '/api/health' || req.url === '/health') {
     return res.status(200).json({ ok: true, origin: origin || 'none' });
   }
 
-  // 5. Run NestJS
   try {
     if (!appPromise) appPromise = bootstrap();
     const app = await appPromise;
