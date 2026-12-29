@@ -48,7 +48,7 @@ export class AttendanceService {
 
   async checkTodayStatus(userId: string) {
     const employee = await this.prisma.employee.findUnique({ where: { userId } });
-    if (!employee) return { status: null };
+    if (!employee) return { status: null, checkIn: null };
 
     const today = this.localDateAsUtcNoon();
 
@@ -56,7 +56,10 @@ export class AttendanceService {
       where: { employeeId_date: { employeeId: employee.id, date: today } },
     });
 
-    return { status: record ? record.status : null };
+    return {
+      status: record ? record.status : null,
+      checkIn: record ? record.checkIn : null,
+    };
   }
 
   async markAsPresentAfterApproval(employeeId: string, date: Date) {
