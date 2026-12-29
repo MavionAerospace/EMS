@@ -13,7 +13,7 @@ model User {
   role         String   // 'admin', 'special_employee', 'employee', 'intern'
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-
+todos     Todo[]
   employee         Employee?
   
   // Relationships back to Task and Attendance
