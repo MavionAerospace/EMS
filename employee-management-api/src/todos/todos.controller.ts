@@ -1,11 +1,11 @@
 import {
   Controller, Get, Post, Patch, Delete, Param, Body, UseGuards, Req,
 } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { TodosService } from './todos.service.js';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard.js'; // adjust path if yours differs
 
 @Controller('todos')
-@UseGuards(JwtAuthGuard)
+@UseGuards(AuthGuard('jwt'))
 export class TodosController {
   constructor(private todosService: TodosService) {}
 
