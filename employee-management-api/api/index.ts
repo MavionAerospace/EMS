@@ -31,15 +31,21 @@ export default async function handler(req: any, res: any) {
     res.setHeader('Vary', 'Origin');
   }
 
-  // Debug header — this proves the new code is live
-  res.setHeader('X-CORS-Debug', 'v2');
+  // Debug headers to prove the handler ran for ANY route
+  res.setHeader('X-CORS-Debug', 'v3');
+  res.setHeader('X-Incoming-Url', req.url || 'unknown');
 
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
 
   if (req.url === '/api/health' || req.url === '/health') {
-    return res.status(200).json({ ok: true, origin: origin || 'none', version: 'v2' });
+    return res.status(200).json({
+      ok: true,
+      origin: origin || 'none',
+      version: 'v3',
+      url: req.url,
+    });
   }
 
   try {
