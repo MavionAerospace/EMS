@@ -48,7 +48,7 @@ export default async function handler(req: any, res: any) {
     res.setHeader('Vary', 'Origin');
   }
 
-  // ✅ Respond to preflight immediately (before NestJS routes)
+  // Respond to preflight immediately before NestJS touches it
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
