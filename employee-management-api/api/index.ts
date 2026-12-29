@@ -21,7 +21,7 @@ async function bootstrap() {
 }
 
 export default async function handler(req: any, res: any) {
-  const origin = req.headers?.origin;
+  const origin = req.headers?.origin || '';
 
   if (origin) {
     res.setHeader('Access-Control-Allow-Origin', origin);
@@ -31,12 +31,15 @@ export default async function handler(req: any, res: any) {
     res.setHeader('Vary', 'Origin');
   }
 
+  // Debug header — this proves the new code is live
+  res.setHeader('X-CORS-Debug', 'v2');
+
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
 
   if (req.url === '/api/health' || req.url === '/health') {
-    return res.status(200).json({ ok: true, origin: origin || 'none' });
+    return res.status(200).json({ ok: true, origin: origin || 'none', version: 'v2' });
   }
 
   try {
