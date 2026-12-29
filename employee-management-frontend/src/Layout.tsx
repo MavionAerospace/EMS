@@ -4,7 +4,7 @@ import { useNavigate, Link, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import {
   LogOut, LayoutDashboard, Users, Briefcase, Calendar, Bell,
-  BarChart2, FileCheck, UserCircle, Clock, Menu, X
+  BarChart2, FileCheck, UserCircle, Clock, Menu, X, ListTodo
 } from 'lucide-react';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -66,6 +66,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { name: 'EOD Reports', icon: FileCheck, path: '/admin/eod-reports' },
     { name: 'HR Requests', icon: Clock, path: '/admin/requests' },
     { name: 'Announcements', icon: Bell, path: '/admin/announcements' },
+    { name: 'To-Do List', icon: ListTodo, path: '/todo' },
   ];
 
   if (user?.role === 'admin' && user?.name !== 'CEO') {
@@ -80,6 +81,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { name: 'My Performance', icon: BarChart2, path: '/employee/performance' },
     { name: 'HR & Requests', icon: Clock, path: '/employee/requests' },
     { name: 'Announcements', icon: Bell, path: '/employee/announcements' },
+    { name: 'To-Do List', icon: ListTodo, path: '/todo' },
     { name: 'My Profile', icon: UserCircle, path: '/profile' },
   ];
 
