@@ -20,7 +20,6 @@ async function bootstrap() {
 
   app.enableCors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (curl, Postman, server-to-server)
       if (!origin || ALLOWED_ORIGINS.includes(origin)) {
         callback(null, true);
       } else {
@@ -34,7 +33,6 @@ async function bootstrap() {
   });
 
   await app.init();
-
   return app;
 }
 
@@ -42,7 +40,6 @@ export default async function handler(req: any, res: any) {
   const origin = req.headers?.origin;
   const isAllowedOrigin = origin && ALLOWED_ORIGINS.includes(origin);
 
-  // ✅ Guarantee CORS headers on every response, including errors and OPTIONS
   if (isAllowedOrigin) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
