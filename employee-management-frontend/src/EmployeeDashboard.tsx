@@ -25,6 +25,7 @@ export default function EmployeeDashboard() {
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [attendanceStatus, setAttendanceStatus] = useState<string | null>(null);
+  const [attendanceCheckIn, setAttendanceCheckIn] = useState<string | null>(null);
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [clockInMessage, setClockInMessage] = useState('');
   const [clockingIn, setClockingIn] = useState(false);
@@ -50,16 +51,25 @@ export default function EmployeeDashboard() {
     }
   };
 
+  const fetchAttendanceStatus = async () => {
+    try {
+      const attRes = await axios.get('/api/attendance/today-status', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (attRes.data.status) setAttendanceStatus(attRes.data.status);
+      if (attRes.data.checkIn) setAttendanceCheckIn(attRes.data.checkIn);
+    } catch (error) {
+      console.error('Failed to check attendance status', error);
+    }
+  };
+
   useEffect(() => {
     if (!token) return;
     fetchMyTasks();
 
     const checkDailyStatuses = async () => {
       try {
-        const attRes = await axios.get('/api/attendance/today-status', {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (attRes.data.status) setAttendanceStatus(attRes.data.status);
+        await fetchAttendanceStatus();
 
         const logRes = await axios.get('/api/worklogs/today-status', {
           headers: { Authorization: `Bearer ${token}` }
@@ -125,7 +135,14 @@ export default function EmployeeDashboard() {
         { location: locationString },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      setAttendanceStatus('present');
+
+      // Re-fetch the status so WFH days stay as 'wfh' (with time now attached)
+      await fetchAttendanceStatus();
+
+      // If it was a regular day, set to present immediately
+      if (attendanceStatus !== 'wfh') {
+        setAttendanceStatus('present');
+      }
       setClockInMessage('');
     } catch (error: any) {
       setClockInMessage(error.response?.data?.message || 'Failed to clock in.');
@@ -171,15 +188,21 @@ export default function EmployeeDashboard() {
   const getAttendanceMessage = () => {
     if (attendanceStatus === 'present') return 'You have successfully marked your attendance.';
     if (attendanceStatus === 'leave') return 'You are on approved leave today.';
-    if (attendanceStatus === 'wfh') return 'You are approved to Work From Home.';
+    if (attendanceStatus === 'wfh') {
+      if (attendanceCheckIn) return 'You are approved to Work From Home — attendance recorded.';
+      return 'You are approved to Work From Home. Please mark your attendance.';
+    }
     return 'Mark your attendance to start your day.';
   };
 
   const getAttendanceColor = () => {
     if (attendanceStatus === 'present') return 'text-green-600';
     if (attendanceStatus === 'leave') return 'text-orange-600';
+    if (attendanceStatus === 'wfh') return 'text-blue-600';
     return 'text-orange-500';
   };
+
+  const isWfhPendingClockIn = attendanceStatus === 'wfh' && !attendanceCheckIn;
 
   if (loading) {
     return (
@@ -241,6 +264,7 @@ export default function EmployeeDashboard() {
 
       {/* ACTION CARDS */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 mb-8">
+        {/* DAILY ATTENDANCE */}
         <div className="relative overflow-hidden p-5 md:p-7 rounded-2xl bg-white/65 backdrop-blur-xl border border-white/50 shadow-xl transition-all duration-300 hover:bg-white/75 hover:-translate-y-1 hover:shadow-2xl">
           <div className="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-orange-400/20 blur-2xl" />
           <div className="relative z-10">
@@ -254,18 +278,37 @@ export default function EmployeeDashboard() {
               </div>
             </div>
             <p className="text-sm text-slate-600 mb-5 min-h-[40px]">{getAttendanceMessage()}</p>
+
+            {attendanceCheckIn && (
+              <div className="mb-3 text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-2 flex items-center gap-2">
+                <Clock size={14} className="text-orange-500" />
+                Clocked in at {new Date(attendanceCheckIn).toLocaleTimeString()}
+              </div>
+            )}
+
             {clockInMessage && (
               <div className="flex items-center gap-2 text-xs font-medium text-red-600 bg-red-50 p-2 rounded-lg mb-3">
                 <AlertCircle size={15} /> {clockInMessage}
               </div>
             )}
-            {!attendanceStatus ? (
-              <button onClick={handleClockIn} disabled={clockingIn} className="w-full bg-orange-500 text-white px-4 py-3 rounded-xl text-sm font-bold hover:bg-orange-600 hover:shadow-lg hover:shadow-orange-500/30 transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-                {clockingIn ? <><Clock size={17} className="animate-spin" /> Marking Attendance...</> : <><CalendarDays size={17} /> Mark Attendance</>}
+
+            {!attendanceStatus || isWfhPendingClockIn ? (
+              <button
+                onClick={handleClockIn}
+                disabled={clockingIn}
+                className="w-full bg-orange-500 text-white px-4 py-3 rounded-xl text-sm font-bold hover:bg-orange-600 hover:shadow-lg hover:shadow-orange-500/30 transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {clockingIn
+                  ? <><Clock size={17} className="animate-spin" /> Marking Attendance...</>
+                  : <><CalendarDays size={17} /> {attendanceStatus === 'wfh' ? 'Mark Attendance (WFH)' : 'Mark Attendance'}</>}
               </button>
             ) : attendanceStatus === 'leave' ? (
               <div className="w-full text-center bg-orange-100 text-orange-700 px-4 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
                 <CalendarDays size={18} /> On Leave
+              </div>
+            ) : attendanceStatus === 'wfh' ? (
+              <div className="w-full text-center bg-blue-100 text-blue-700 px-4 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
+                <CheckCircle size={18} /> WFH Attendance Recorded
               </div>
             ) : (
               <div className="w-full text-center bg-green-100 text-green-700 px-4 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
@@ -275,6 +318,7 @@ export default function EmployeeDashboard() {
           </div>
         </div>
 
+        {/* EOD REPORT */}
         <div className={`relative overflow-hidden p-5 md:p-7 rounded-2xl bg-white/65 backdrop-blur-xl border border-white/50 shadow-xl transition-all duration-300 hover:bg-white/75 hover:-translate-y-1 hover:shadow-2xl ${attendanceStatus === 'leave' ? 'opacity-60 cursor-not-allowed' : ''}`}>
           <div className="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-blue-400/20 blur-2xl" />
           <div className="relative z-10">
@@ -480,7 +524,7 @@ export default function EmployeeDashboard() {
         </div>
       )}
 
-      {/* TASK SUBMISSION MODAL — via portal so it always centers in the viewport */}
+      {/* TASK SUBMISSION MODAL */}
       {selectedTask && createPortal(
         <div className="fixed inset-0 z-[999] bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
           <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
