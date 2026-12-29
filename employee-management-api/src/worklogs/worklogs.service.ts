@@ -16,7 +16,6 @@ export class WorklogsService {
 
     const today = this.localDateAsUtcNoon();
 
-    // Create the Work Log for today — no attendance change
     return this.prisma.workLog.create({
       data: {
         employeeId: employee.id,
@@ -55,12 +54,63 @@ export class WorklogsService {
     return { submitted: !!log };
   }
 
-  // HR approve/reject only updates the WorkLog status — attendance is NOT touched
   async reviewWorkLog(logId: string, status: 'approved' | 'rejected') {
     return this.prisma.workLog.update({
       where: { id: logId },
       data: { status },
       include: { employee: true },
+    });
+  }
+
+  // NEW: fetch all employees + their EOD for a given date (empty if none submitted)
+  async getLogsByDate(dateStr: string) {
+    const date = new Date(dateStr);
+    date.setHours(0, 0, 0, 0);
+    const next = new Date(date);
+    next.setDate(date.getDate() + 1);
+
+    // Fetch all 13 employees (CEO/MD are not in Employee table anyway)
+    const employees = await this.prisma.employee.findMany({
+      select: {
+        id: true,
+        employeeCode: true,
+        fullName: true,
+        roleTitle: true,
+        department: true,
+        isIntern: true,
+      },
+      orderBy: { employeeCode: 'asc' },
+    });
+
+    // Fetch worklogs for that date
+    const logs = await this.prisma.workLog.findMany({
+      where: {
+        date: { gte: date, lt: next },
+      },
+    });
+
+    // Map employeeId → log
+    const logByEmployee = new Map<string, any>();
+    for (const l of logs) {
+      logByEmployee.set(l.employeeId, l);
+    }
+
+    // Build the combined array (all employees, EOD null if not submitted)
+    return employees.map(emp => {
+      const log = logByEmployee.get(emp.id);
+      return {
+        employeeId: emp.id,
+        employeeCode: emp.employeeCode,
+        fullName: emp.fullName,
+        roleTitle: emp.roleTitle,
+        department: emp.department,
+        isIntern: emp.isIntern,
+        submitted: !!log,
+        logId: log?.id || null,
+        description: log?.description || null,
+        submittedAt: log?.createdAt || null,
+        status: log?.status || null,
+      };
     });
   }
 }
