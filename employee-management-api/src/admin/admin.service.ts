@@ -6,12 +6,10 @@ import * as bcrypt from 'bcrypt';
 export class AdminService {
   constructor(private prisma: PrismaService) {}
 
-  // SAFE DATE: 12:00 UTC of the local calendar day
   private localDateAsUtcNoon(d: Date = new Date()): Date {
     return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0));
   }
 
-  // Local YYYY-MM-DD string (for display comparison)
   private localDateStr(d: Date): string {
     const dt = new Date(d);
     return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
@@ -21,13 +19,13 @@ export class AdminService {
     return this.prisma.employee.findMany({
       select: {
         id: true,
-        employeeCode: true, 
+        employeeCode: true,
         userId: true,
         fullName: true,
         roleTitle: true,
         email: true,
         isIntern: true,
-         department: true, 
+        department: true,
       },
       orderBy: { employeeCode: 'asc' },
     });
@@ -54,6 +52,22 @@ export class AdminService {
     mentorId?: string;
   }) {
     const passwordHash = await bcrypt.hash('Password123!', 10);
+
+    const lastEmployee = await this.prisma.employee.findFirst({
+      orderBy: { employeeCode: 'desc' },
+      select: { employeeCode: true },
+    });
+
+    let nextNumber = 1;
+    if (lastEmployee?.employeeCode) {
+      const match = lastEmployee.employeeCode.match(/(\d+)$/);
+      if (match) {
+        nextNumber = parseInt(match[1], 10) + 1;
+      }
+    }
+
+    const newCode = `EMP-${String(nextNumber).padStart(3, '0')}`;
+
     return this.prisma.user.create({
       data: {
         email: data.email.toLowerCase(),
@@ -103,7 +117,6 @@ export class AdminService {
       orderBy: { date: 'desc' },
     });
 
-    // Map attendance by local date string, preferring rows with checkIn
     const attByDate = new Map<string, any>();
     for (const a of dbAttendance) {
       const key = this.localDateStr(a.date);
@@ -113,7 +126,6 @@ export class AdminService {
       }
     }
 
-    // Build full calendar
     const fullMonthAttendance: any[] = [];
     const today = new Date();
     today.setHours(23, 59, 59, 999);
@@ -183,7 +195,6 @@ export class AdminService {
     const tomorrow = new Date(today);
     tomorrow.setUTCDate(today.getUTCDate() + 1);
 
-    // Only "present" and "wfh" count as present now
     const presentToday = await this.prisma.attendance.count({
       where: {
         date: { gte: today, lt: tomorrow },
@@ -191,7 +202,6 @@ export class AdminService {
       },
     });
 
-    // Kept for compatibility — will always be 0 now
     const pendingAttendanceToday = await this.prisma.attendance.count({
       where: {
         date: { gte: today, lt: tomorrow },
