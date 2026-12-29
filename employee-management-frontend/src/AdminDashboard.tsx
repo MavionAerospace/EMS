@@ -5,7 +5,7 @@ import Layout from './Layout';
 import axios from 'axios';
 import {
   Users, FileText, Calendar, CheckCircle, Clock,
-  MessageSquare, Crown, Send, AlertCircle
+  MessageSquare, Crown, Send, AlertCircle, FileCheck
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -22,6 +22,11 @@ export default function AdminDashboard() {
   const [feedbackTaskId, setFeedbackTaskId] = useState<string | null>(null);
   const [feedbackText, setFeedbackText] = useState('');
   const [sendingFeedback, setSendingFeedback] = useState(false);
+
+  // NEW — EOD by date
+  const [eodDate, setEodDate] = useState(new Date().toISOString().split('T')[0]);
+  const [eodByDate, setEodByDate] = useState<any[]>([]);
+  const [loadingEod, setLoadingEod] = useState(false);
 
   const fetchDashboard = async () => {
     try {
@@ -67,6 +72,24 @@ export default function AdminDashboard() {
   useEffect(() => {
     fetchDashboard();
   }, [token]);
+
+  const fetchEodByDate = async (date: string) => {
+    setLoadingEod(true);
+    try {
+      const res = await axios.get(`/api/worklogs/by-date?date=${date}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setEodByDate(res.data);
+    } catch (error) {
+      console.error('Failed to fetch EODs by date', error);
+    } finally {
+      setLoadingEod(false);
+    }
+  };
+
+  useEffect(() => {
+    if (token) fetchEodByDate(eodDate);
+  }, [eodDate, token]);
 
   const showStatus = (type: 'success' | 'error', text: string) => {
     setStatusMsg({ type, text });
@@ -129,7 +152,8 @@ export default function AdminDashboard() {
   const pendingTasks = allTasks.filter(t => t.status === 'pending_approval');
   const pendingTasksCount = pendingTasks.length;
 
-  
+  const submittedCount = eodByDate.filter(e => e.submitted).length;
+  const totalForDate = eodByDate.length;
 
   return (
     <Layout>
@@ -418,7 +442,104 @@ export default function AdminDashboard() {
         )}
       </div>
 
-     
+      {/* NEW: EOD Reports by Date — all 13 employees, submitted or not */}
+      <div className="mb-8 bg-white/65 backdrop-blur-xl shadow-xl rounded-2xl border border-white/50 overflow-hidden">
+        <div className="px-6 py-4 border-b border-white/40 bg-white/40 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+          <h3 className="text-lg font-bold text-slate-900 flex items-center">
+            <FileCheck className="w-5 h-5 mr-2 text-teal-500" /> EOD Reports by Date
+          </h3>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 bg-white/80 px-3 py-1.5 rounded-xl border border-slate-200">
+              <Calendar className="w-4 h-4 text-orange-500" />
+              <input
+                type="date"
+                value={eodDate}
+                max={new Date().toISOString().split('T')[0]}
+                onChange={(e) => setEodDate(e.target.value)}
+                className="text-slate-800 font-bold bg-transparent focus:outline-none text-sm"
+              />
+            </div>
+            <button
+              onClick={() => setEodDate(new Date().toISOString().split('T')[0])}
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg ${
+                eodDate === new Date().toISOString().split('T')[0]
+                  ? 'bg-orange-500 text-white'
+                  : 'bg-white/60 text-slate-600 hover:bg-white/80'
+              }`}
+            >
+              Today
+            </button>
+            <button
+              onClick={() => {
+                const y = new Date();
+                y.setDate(y.getDate() - 1);
+                setEodDate(y.toISOString().split('T')[0]);
+              }}
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg ${
+                eodDate === (() => { const y = new Date(); y.setDate(y.getDate() - 1); return y.toISOString().split('T')[0]; })()
+                  ? 'bg-orange-500 text-white'
+                  : 'bg-white/60 text-slate-600 hover:bg-white/80'
+              }`}
+            >
+              Yesterday
+            </button>
+          </div>
+        </div>
+
+        <div className="px-6 py-3 bg-slate-900/5 border-b border-slate-200/50 flex items-center justify-between text-xs font-bold text-slate-600">
+          <span>
+            {new Date(eodDate).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="text-green-700">{submittedCount} submitted</span>
+            <span className="text-slate-400">·</span>
+            <span className="text-slate-600">{totalForDate - submittedCount} not submitted</span>
+          </span>
+        </div>
+
+        {loadingEod ? (
+          <div className="p-6 text-center text-sm text-slate-500">Loading reports...</div>
+        ) : eodByDate.length === 0 ? (
+          <div className="p-6 text-sm text-slate-500 italic">No employees found.</div>
+        ) : (
+          <div className="divide-y divide-slate-200/50">
+            {eodByDate.map((entry) => (
+              <div key={entry.employeeId} className={`p-5 transition-colors ${entry.submitted ? 'hover:bg-white/40' : 'bg-slate-50/50'}`}>
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <span className="text-xs font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
+                    {entry.employeeCode || '—'}
+                  </span>
+                  <span className="text-sm font-bold text-slate-900">{entry.fullName}</span>
+                  <span className="text-xs text-slate-500">· {entry.roleTitle}</span>
+                  <span className="text-xs text-slate-500">· {entry.department || '—'}</span>
+                  {entry.isIntern && (
+                    <span className="text-[10px] font-bold uppercase bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
+                      Intern
+                    </span>
+                  )}
+                  {entry.submitted ? (
+                    <span className="ml-auto text-xs text-slate-400">
+                      Submitted at {new Date(entry.submittedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  ) : (
+                    <span className="ml-auto text-[10px] font-bold uppercase bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full">
+                      Not Submitted
+                    </span>
+                  )}
+                </div>
+                {entry.submitted ? (
+                  <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
+                    {entry.description}
+                  </p>
+                ) : (
+                  <p className="text-sm text-slate-400 italic">No EOD report submitted for this date.</p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Feedback Modal — via portal */}
       {feedbackTaskId && createPortal(
         <div className="fixed inset-0 z-[999] bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center">
