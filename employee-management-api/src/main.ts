@@ -22,8 +22,10 @@ async function bootstrap() {
   app.use(urlencoded({ extended: true, limit: '50mb' }));
 
   app.enableCors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (curl, Postman, server-to-server)
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void
+    ) => {
       if (!origin || ALLOWED_ORIGINS.includes(origin)) {
         callback(null, true);
       } else {
@@ -44,7 +46,6 @@ export default async function handler(req: any, res: any) {
   const origin = req.headers?.origin;
   const isAllowedOrigin = origin && ALLOWED_ORIGINS.includes(origin);
 
-  // 1. Always attach CORS headers first (even for errors or preflight)
   if (isAllowedOrigin) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -59,17 +60,14 @@ export default async function handler(req: any, res: any) {
     res.setHeader('Vary', 'Origin');
   }
 
-  // 2. Quick health check to verify function is alive & CORS works
   if (req.url === '/api/health' || req.url === '/health') {
     return res.status(200).json({ ok: true, time: new Date().toISOString() });
   }
 
-  // 3. Respond to preflight OPTIONS immediately before NestJS touches it
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
 
-  // 4. Boot NestJS and forward request
   try {
     if (!appPromise) {
       appPromise = bootstrap();
