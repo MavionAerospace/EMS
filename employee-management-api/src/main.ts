@@ -1,9 +1,14 @@
-
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { json, urlencoded } from 'express';
 
 let appPromise: Promise<any> | undefined;
+
+const ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'https://ems-frontend-rust-eight.vercel.app',
+  'https://ems.mavionaerospace.com',
+];
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -14,14 +19,18 @@ async function bootstrap() {
   app.use(urlencoded({ extended: true, limit: '50mb' }));
 
   app.enableCors({
-    origin: [
-      'http://localhost:5173',
-      'https://ems-frontend-rust-eight.vercel.app',
-      'https://ems.mavionaerospace.com', 
-    ],
+    origin: (origin, callback) => {
+      // Allow requests with no origin (curl, Postman, server-to-server)
+      if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error(`Not allowed by CORS: ${origin}`));
+      }
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+    optionsSuccessStatus: 204,
   });
 
   await app.init();
@@ -30,19 +39,34 @@ async function bootstrap() {
 }
 
 export default async function handler(req: any, res: any) {
+  const origin = req.headers?.origin;
+  const isAllowedOrigin = origin && ALLOWED_ORIGINS.includes(origin);
+
+  // ✅ Guarantee CORS headers on every response, including errors and OPTIONS
+  if (isAllowedOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Vary', 'Origin');
+  }
+
+  // ✅ Respond to preflight immediately (before NestJS routes)
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+
   try {
     if (!appPromise) {
       appPromise = bootstrap();
     }
 
     const app = await appPromise;
-
     const expressInstance = app.getHttpAdapter().getInstance();
 
     return expressInstance(req, res);
   } catch (error) {
     console.error('NestJS initialization error:', error);
-
     appPromise = undefined;
 
     return res.status(500).json({
