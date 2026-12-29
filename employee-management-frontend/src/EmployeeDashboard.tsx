@@ -139,6 +139,9 @@ export default function EmployeeDashboard() {
       // Re-fetch the status so WFH days stay as 'wfh' (with time now attached)
       await fetchAttendanceStatus();
 
+      // Fallback: ensure checkIn is set immediately so the WFH button disappears
+      setAttendanceCheckIn((prev) => prev ?? new Date().toISOString());
+
       // If it was a regular day, set to present immediately
       if (attendanceStatus !== 'wfh') {
         setAttendanceStatus('present');
@@ -308,7 +311,7 @@ export default function EmployeeDashboard() {
               </div>
             ) : attendanceStatus === 'wfh' ? (
               <div className="w-full text-center bg-blue-100 text-blue-700 px-4 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
-                <CheckCircle size={18} /> WFH Attendance Recorded
+                <CheckCircle size={18} /> Marked Successfully
               </div>
             ) : (
               <div className="w-full text-center bg-green-100 text-green-700 px-4 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
