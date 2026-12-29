@@ -101,27 +101,27 @@ export default function ToDoList() {
 
   return (
     <Layout>
-      <div className="max-w-xl mx-auto">
+      <div className="max-w-xl mx-auto bg-white rounded-3xl shadow-2xl p-6 sm:p-8 border border-slate-200">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-extrabold text-white drop-shadow-lg tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
             To-Do App
           </h1>
         </div>
 
         {/* Keep it Up Card */}
-        <div className="relative rounded-3xl bg-white/10 backdrop-blur-xl border border-white/20 p-6 mb-6 shadow-2xl">
+        <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5 sm:p-6 mb-6 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex-1">
-              <p className="text-white font-bold text-lg mb-3">Keep it Up!</p>
-              <div className="h-2 w-full bg-white/20 rounded-full overflow-hidden">
+              <p className="text-slate-900 font-bold text-lg mb-3">Keep it Up!</p>
+              <div className="h-2.5 w-full bg-slate-200 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-pink-500 to-rose-400 rounded-full transition-all duration-500"
+                  className="h-full bg-gradient-to-r from-orange-500 to-orange-400 rounded-full transition-all duration-500"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
             </div>
-            <div className="ml-6 w-20 h-20 rounded-full bg-pink-500/90 flex items-center justify-center text-white font-extrabold text-xl shadow-lg shrink-0">
+            <div className="ml-6 w-20 h-20 rounded-full bg-orange-500 flex items-center justify-center text-white font-extrabold text-xl shadow-md shrink-0">
               {completedCount} / {totalCount}
             </div>
           </div>
@@ -135,11 +135,11 @@ export default function ToDoList() {
             onChange={(e) => setNewTask(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && addTodo()}
             placeholder="Add a new task..."
-            className="flex-1 bg-white/15 backdrop-blur-xl border border-white/20 rounded-full px-5 py-3 text-white placeholder-white/60 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+            className="flex-1 bg-white border border-slate-300 rounded-full px-5 py-3 text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400"
           />
           <button
             onClick={addTodo}
-            className="w-11 h-11 rounded-full bg-pink-500 hover:bg-pink-600 text-white flex items-center justify-center shadow-lg transition-all shrink-0"
+            className="w-11 h-11 rounded-full bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center shadow-md transition-all shrink-0"
           >
             <Plus size={22} />
           </button>
@@ -147,9 +147,9 @@ export default function ToDoList() {
 
         {/* Todo List */}
         {loading ? (
-          <p className="text-center text-white/70">Loading tasks...</p>
+          <p className="text-center text-slate-500 py-6">Loading tasks...</p>
         ) : todos.length === 0 ? (
-          <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-8 text-center text-white/70">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-8 text-center text-slate-500">
             No tasks yet. Add your first task above!
           </div>
         ) : (
@@ -157,15 +157,15 @@ export default function ToDoList() {
             {todos.map(todo => (
               <div
                 key={todo.id}
-                className="flex items-center gap-3 bg-white/15 backdrop-blur-xl border border-white/20 rounded-full px-4 py-3 shadow-lg"
+                className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-full px-4 py-3 shadow-sm"
               >
                 {/* Check / Uncheck */}
                 <button
                   onClick={() => toggleTodo(todo)}
                   className={`w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
                     todo.completed
-                      ? 'bg-pink-500 border-pink-500 text-white'
-                      : 'border-white/50 text-transparent hover:border-pink-400'
+                      ? 'bg-orange-500 border-orange-500 text-white'
+                      : 'border-slate-300 text-transparent hover:border-orange-400'
                   }`}
                 >
                   <Check size={16} />
@@ -177,13 +177,13 @@ export default function ToDoList() {
                     value={editText}
                     onChange={(e) => setEditText(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && saveEdit(todo.id)}
-                    className="flex-1 bg-white/20 rounded-full px-4 py-1.5 text-white text-sm outline-none focus:ring-2 focus:ring-pink-400"
+                    className="flex-1 bg-white border border-orange-300 rounded-full px-4 py-1.5 text-slate-800 text-sm outline-none focus:ring-2 focus:ring-orange-400"
                     autoFocus
                   />
                 ) : (
                   <span
                     className={`flex-1 text-sm font-semibold ${
-                      todo.completed ? 'line-through text-white/60' : 'text-white'
+                      todo.completed ? 'line-through text-slate-400' : 'text-slate-800'
                     }`}
                   >
                     {todo.text}
@@ -209,7 +209,7 @@ export default function ToDoList() {
                   )}
                   <button
                     onClick={() => deleteTodo(todo.id)}
-                    className="w-8 h-8 rounded-full bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center transition"
+                    className="w-8 h-8 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition"
                   >
                     <Trash2 size={14} />
                   </button>
