@@ -14,7 +14,7 @@ import EODReports from './EODReports';
 import AdminRequests from './AdminRequests';
 import EmployeeRequests from './EmployeeRequests';
 import Announcements from './Announcements';
-
+import ToDoList from './ToDoList';
 function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode, allowedRoles: string[] }) {
   const { user, isInitialized } = useAuth();
   
@@ -32,7 +32,7 @@ function AppRoutes() {
       <Route path="/admin/tasks" element={<ProtectedRoute allowedRoles={['admin']}><Tasks /></ProtectedRoute>} />
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Login />} />
-      
+      <Route path="/todo" element={<ToDoList />} />
       {/* Shared Routes */}
       <Route path="/profile" element={<ProtectedRoute allowedRoles={['admin', 'employee', 'intern', 'special_employee']}><Profile /></ProtectedRoute>} />
       
