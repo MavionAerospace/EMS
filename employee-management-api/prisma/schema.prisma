@@ -213,3 +213,11 @@ model TaskSubmission {
   @@index([taskId])
   @@index([submittedById])
 }
+model Todo {
+  id        String   @id @default(uuid())
+  text      String
+  completed Boolean  @default(false)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
