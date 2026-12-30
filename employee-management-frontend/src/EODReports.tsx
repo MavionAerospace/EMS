@@ -1,38 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import { toPng } from 'html-to-image';
 import axios from 'axios';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
 import { Download, Calendar, FileText } from 'lucide-react';
 
-interface EodReport {
-  id: string;
-  date: string;
-  remarks?: string;
-  status?: string;
-  completedAt?: string;
-  employee: {
-    employeeCode?: string;
-    fullName: string;
-    roleTitle: string;
-  };
-  task?: {
-    title: string;
-    description?: string;
-  };
-  assignedBy?: {
-    fullName: string;
-  };
+const ALLOWED_DOWNLOAD_EMAILS = ['accounts@mavionaerospace.com'];
+
+interface EodRow {
+  employeeId: string;
+  employeeCode: string;
+  fullName: string;
+  roleTitle: string;
+  department: string;
+  isIntern: boolean;
+  submitted: boolean;
+  logId: string | null;
+  description: string | null;
+  submittedAt: string | null;
+  status: string | null;
 }
 
-// 👇 Set the email of the ONLY employee who should see the download button
-const ALLOWED_DOWNLOAD_EMAILS = [
-  'accountant@mavionaerospace.com', // change this to the actual employee's email
-];
-
-export default function EodReports() {
+export default function EODReports() {
   const { token, user } = useAuth();
-  const [reports, setReports] = useState<EodReport[]>([]);
+  const [reports, setReports] = useState<EodRow[]>([]);
   const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split('T')[0]
   );
@@ -40,7 +30,6 @@ export default function EodReports() {
   const [downloading, setDownloading] = useState(false);
   const tableRef = useRef<HTMLDivElement>(null);
 
-  // Check if the logged-in user is the allowed employee
   const canDownload = ALLOWED_DOWNLOAD_EMAILS.includes(
     (user?.email || '').toLowerCase()
   );
@@ -49,8 +38,8 @@ export default function EodReports() {
     setLoading(true);
     try {
       const res = await axios.get(`/api/worklogs/by-date?date=${date}`, {
-  headers: { Authorization: `Bearer ${token}` },
-});
+        headers: { Authorization: `Bearer ${token}` },
+      });
       setReports(res.data);
     } catch (err) {
       console.error('Failed to fetch EOD reports', err);
@@ -63,10 +52,24 @@ export default function EodReports() {
     if (token) fetchReports(selectedDate);
   }, [selectedDate, token]);
 
+  const loadToPng = async () => {
+    if ((window as any).htmlToImage) return (window as any).htmlToImage.toPng;
+    await new Promise<void>((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src =
+        'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js';
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('Failed to load html-to-image'));
+      document.body.appendChild(script);
+    });
+    return (window as any).htmlToImage.toPng;
+  };
+
   const handleDownloadImage = async () => {
     if (!tableRef.current || !canDownload) return;
     setDownloading(true);
     try {
+      const toPng = await loadToPng();
       const dataUrl = await toPng(tableRef.current, {
         cacheBust: true,
         backgroundColor: '#ffffff',
@@ -109,7 +112,6 @@ export default function EodReports() {
               />
             </div>
 
-            {/* 👇 Download button only visible to the specific employee */}
             {canDownload && (
               <button
                 onClick={handleDownloadImage}
@@ -128,7 +130,7 @@ export default function EodReports() {
           <p className="text-center text-white py-10">Loading reports...</p>
         ) : reports.length === 0 ? (
           <div className="bg-white/65 backdrop-blur-xl p-10 rounded-2xl text-center text-slate-600 border border-white/50">
-            No EOD reports submitted on {selectedDate}.
+            No employees found for {selectedDate}.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -144,7 +146,7 @@ export default function EodReports() {
                   <p className="text-sm text-slate-500">Date: {selectedDate}</p>
                 </div>
                 <div className="text-sm text-slate-500">
-                  Total Records: <strong>{reports.length}</strong>
+                  Total Employees: <strong>{reports.length}</strong>
                 </div>
               </div>
 
@@ -164,39 +166,39 @@ export default function EodReports() {
                 </thead>
                 <tbody>
                   {reports.map((r, index) => (
-                    <tr key={r.id} className="text-sm text-slate-800">
+                    <tr key={r.employeeId} className="text-sm text-slate-800">
                       <td className="p-3 border border-slate-200 text-center">
                         {index + 1}
                       </td>
                       <td className="p-3 border border-slate-200 font-semibold">
-                        {r.employee?.fullName || '-'}
+                        {r.fullName || '-'}
                       </td>
                       <td className="p-3 border border-slate-200 text-slate-600">
-                        {r.employee?.roleTitle || '-'}
+                        {r.roleTitle || '-'}
                       </td>
-                      <td className="p-3 border border-slate-200">
-                        {r.task?.title || '-'}
-                      </td>
+                      <td className="p-3 border border-slate-200">-</td>
                       <td className="p-3 border border-slate-200 text-slate-600 max-w-xs whitespace-pre-wrap">
-                        {r.task?.description || r.remarks || '-'}
+                        {r.description || '-'}
                       </td>
+                      <td className="p-3 border border-slate-200">-</td>
                       <td className="p-3 border border-slate-200">
-                        {r.assignedBy?.fullName || '-'}
-                      </td>
-                      <td className="p-3 border border-slate-200">
-                        <span className="px-2 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">
-                          {r.status || 'Submitted'}
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs font-bold ${
+                            r.submitted
+                              ? 'bg-green-100 text-green-700'
+                              : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          {r.submitted ? (r.status || 'Submitted') : 'Not Submitted'}
                         </span>
                       </td>
                       <td className="p-3 border border-slate-200 whitespace-nowrap">
-                        {r.completedAt
-                          ? new Date(r.completedAt).toLocaleDateString('en-IN')
-                          : r.date
-                          ? new Date(r.date).toLocaleDateString('en-IN')
+                        {r.submittedAt
+                          ? new Date(r.submittedAt).toLocaleDateString('en-IN')
                           : '-'}
                       </td>
                       <td className="p-3 border border-slate-200 text-slate-600 max-w-xs whitespace-pre-wrap">
-                        {r.remarks || '-'}
+                        -
                       </td>
                     </tr>
                   ))}
