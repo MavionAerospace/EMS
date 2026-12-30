@@ -136,13 +136,9 @@ export default function EmployeeDashboard() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      // Re-fetch the status so WFH days stay as 'wfh' (with time now attached)
       await fetchAttendanceStatus();
-
-      // Fallback: ensure checkIn is set immediately so the WFH button disappears
       setAttendanceCheckIn((prev) => prev ?? new Date().toISOString());
 
-      // If it was a regular day, set to present immediately
       if (attendanceStatus !== 'wfh') {
         setAttendanceStatus('present');
       }
@@ -509,40 +505,4 @@ export default function EmployeeDashboard() {
                         onClick={() => handleSendUpdate(task.id)}
                         disabled={sendingUpdate}
                         className="bg-blue-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-600 disabled:opacity-60"
-                      >
-                        {sendingUpdate ? 'Sending...' : 'Send'}
-                      </button>
-                      <button
-                        onClick={() => { setUpdateTaskId(null); setUpdateMessage(''); }}
-                        className="bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-300"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* TASK SUBMISSION MODAL */}
-      {selectedTask && createPortal(
-        <div className="fixed inset-0 z-[999] bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <TaskSubmissionForm
-              task={selectedTask}
-              onCancel={() => setSelectedTask(null)}
-              onSubmitted={() => {
-                setSelectedTask(null);
-                fetchMyTasks();
-              }}
-            />
-          </div>
-        </div>,
-        document.body
-      )}
-    </Layout>
-  );
-}
+                     
