@@ -27,7 +27,6 @@ export class AnnouncementsService {
     return this.prisma.announcement.delete({ where: { id } });
   }
 
-  // NEW: Check if today is a holiday
   async checkTodayHoliday() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -47,18 +46,80 @@ export class AnnouncementsService {
     return { isHoliday: !!holiday, holidayTitle: holiday?.title || null };
   }
 
+  // Count unread announcements + active/pending tasks assigned to this user
   async getUnreadCount(userId: string) {
-    const total = await this.prisma.announcement.count();
-    const read = await this.prisma.announcementRead.count({
-      where: { userId }
+    const totalAnnouncements = await this.prisma.announcement.count();
+    const readAnnouncements = await this.prisma.announcementRead.count({
+      where: { userId },
     });
-    return { count: total - read };
+    const unreadAnnouncements = Math.max(0, totalAnnouncements - readAnnouncements);
+
+    // Count tasks assigned to this employee that are still pending/in_progress
+    let unreadTasks = 0;
+    const employee = await this.prisma.employee.findUnique({ where: { userId } });
+    if (employee) {
+      unreadTasks = await this.prisma.task.count({
+        where: {
+          status: { in: ['pending', 'in_progress'] },
+          OR: [
+            { assignedToId: employee.id },
+            { assignees: { some: { employeeId: employee.id } } },
+          ],
+        },
+      });
+    }
+
+    return { count: unreadAnnouncements + unreadTasks };
+  }
+
+  // Return recent announcements + recently assigned tasks for the notification dropdown
+  async getRecentNotifications(userId: string) {
+    const announcements = await this.prisma.announcement.findMany({
+      orderBy: { date: 'desc' },
+      take: 3,
+    });
+
+    let tasks: any[] = [];
+    const employee = await this.prisma.employee.findUnique({ where: { userId } });
+    if (employee) {
+      tasks = await this.prisma.task.findMany({
+        where: {
+          status: { in: ['pending', 'in_progress'] },
+          OR: [
+            { assignedToId: employee.id },
+            { assignees: { some: { employeeId: employee.id } } },
+          ],
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 3,
+      });
+    }
+
+    const items = [
+      ...announcements.map((a) => ({
+        id: a.id,
+        kind: 'announcement',
+        title: a.title,
+        content: a.content,
+        date: a.date,
+      })),
+      ...tasks.map((t) => ({
+        id: t.id,
+        kind: 'task',
+        title: `New Task: ${t.title}`,
+        content: t.description,
+        date: t.createdAt || t.dueDate,
+      })),
+    ];
+
+    items.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return items.slice(0, 6);
   }
 
   async markAllAsRead(userId: string) {
     const announcements = await this.prisma.announcement.findMany();
-    const data = announcements.map(a => ({ announcementId: a.id, userId }));
-    
+    const data = announcements.map((a) => ({ announcementId: a.id, userId }));
+
     return this.prisma.announcementRead.createMany({
       data,
       skipDuplicates: true,
