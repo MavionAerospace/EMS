@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './AuthContext';
 import Login from './Login';
@@ -29,9 +30,7 @@ function ProtectedRoute({
 }) {
   const { user, isInitialized } = useAuth();
 
-  // Wait for AuthContext to load from localStorage before redirecting
   if (!isInitialized) return null;
-
   if (!user) return <Navigate to="/login" replace />;
 
   const isSpecialAccountant =
@@ -72,7 +71,7 @@ function AppRoutes() {
       <Route path="/admin/requests" element={<ProtectedRoute allowedRoles={['admin']}><AdminRequests /></ProtectedRoute>} />
       <Route path="/admin/announcements" element={<ProtectedRoute allowedRoles={['admin']}><Announcements /></ProtectedRoute>} />
 
-      {/* Employee Routes (Allow Admin so HR can access) */}
+      {/* Employee Routes */}
       <Route path="/employee" element={<ProtectedRoute allowedRoles={['employee', 'intern', 'special_employee', 'admin']}><EmployeeDashboard /></ProtectedRoute>} />
       <Route path="/employee/requests" element={<ProtectedRoute allowedRoles={['employee', 'intern', 'special_employee', 'admin']}><EmployeeRequests /></ProtectedRoute>} />
       <Route path="/employee/performance" element={<ProtectedRoute allowedRoles={['employee', 'intern', 'special_employee', 'admin']}><Performance /></ProtectedRoute>} />
@@ -82,6 +81,18 @@ function AppRoutes() {
 }
 
 function App() {
+  // 👇 Register PWA service worker (frontend only)
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker
+          .register('/service-worker.js')
+          .then((reg) => console.log('SW registered:', reg.scope))
+          .catch((err) => console.error('SW registration failed:', err));
+      });
+    }
+  }, []);
+
   return (
     <AuthProvider>
       <BrowserRouter>
