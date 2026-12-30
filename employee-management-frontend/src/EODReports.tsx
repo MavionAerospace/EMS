@@ -48,9 +48,9 @@ export default function EodReports() {
   const fetchReports = async (date: string) => {
     setLoading(true);
     try {
-      const res = await axios.get(`/api/worklogs/daily?date=${date}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await axios.get(`/api/worklogs/by-date?date=${date}`, {
+  headers: { Authorization: `Bearer ${token}` },
+});
       setReports(res.data);
     } catch (err) {
       console.error('Failed to fetch EOD reports', err);
