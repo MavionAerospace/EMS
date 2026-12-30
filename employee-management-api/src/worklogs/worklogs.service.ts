@@ -9,7 +9,13 @@ export class WorklogsService {
     return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0));
   }
 
-  async submitLog(userId: string, desc: string) {
+  async submitLog(
+    userId: string,
+    desc: string,
+    taskTitle?: string,
+    assignedBy?: string,
+    remarks?: string,
+  ) {
     const employee = await this.prisma.employee.findUnique({ where: { userId } });
     if (!employee) throw new BadRequestException('Employee profile not found');
 
@@ -22,7 +28,13 @@ export class WorklogsService {
     if (existing) {
       return this.prisma.workLog.update({
         where: { id: existing.id },
-        data: { description: desc, status: 'submitted' },
+        data: {
+          description: desc,
+          taskTitle: taskTitle || null,
+          assignedBy: assignedBy || null,
+          remarks: remarks || null,
+          status: 'submitted',
+        },
       });
     }
 
@@ -31,6 +43,9 @@ export class WorklogsService {
         employeeId: employee.id,
         date: today,
         description: desc,
+        taskTitle: taskTitle || null,
+        assignedBy: assignedBy || null,
+        remarks: remarks || null,
         status: 'submitted',
       },
     });
@@ -100,7 +115,10 @@ export class WorklogsService {
         isIntern: emp.isIntern,
         submitted: !!log,
         logId: log?.id || null,
+        taskTitle: log?.taskTitle || null,
         description: log?.description || null,
+        assignedBy: log?.assignedBy || null,
+        remarks: log?.remarks || null,
         submittedAt: log?.date || null,
         status: log ? 'Submitted' : null,
       };
