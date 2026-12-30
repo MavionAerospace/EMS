@@ -189,7 +189,7 @@ export default function EODReports() {
                               : 'bg-slate-100 text-slate-500'
                           }`}
                         >
-                          {r.submitted ? (r.status || 'Submitted') : 'Not Submitted'}
+                          {r.submitted ? 'Submitted' : 'Not Submitted'}
                         </span>
                       </td>
                       <td className="p-3 border border-slate-200 whitespace-nowrap">
