@@ -15,7 +15,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [recentAnnouncements, setRecentAnnouncements] = useState<any[]>([]);
+  const [recentNotifications, setRecentNotifications] = useState<any[]>([]);
 
   const handleLogout = () => {
     logout();
@@ -23,32 +23,34 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    const fetchUnread = async () => {
+    const fetchNotifications = async () => {
       if (!token) return;
       try {
         const res = await axios.get('/api/announcements/unread-count', {
-          headers: { Authorization: `Bearer ${token}` }
+          headers: { Authorization: `Bearer ${token}` },
         });
-        setUnreadCount(res.data.count);
+        setUnreadCount(res.data.count || 0);
 
-        const annRes = await axios.get('/api/announcements', {
-          headers: { Authorization: `Bearer ${token}` }
+        const recRes = await axios.get('/api/announcements/recent', {
+          headers: { Authorization: `Bearer ${token}` },
         });
-        setRecentAnnouncements(annRes.data.slice(0, 3));
+        setRecentNotifications(recRes.data || []);
       } catch (error) {
-        console.error(error);
+        console.error('Failed to fetch notifications', error);
       }
     };
-    fetchUnread();
+    fetchNotifications();
   }, [token]);
 
   const handleBellClick = async () => {
     setShowNotifications(!showNotifications);
     if (!showNotifications && unreadCount > 0) {
       try {
-        await axios.post('/api/announcements/mark-read', {}, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        await axios.post(
+          '/api/announcements/mark-read',
+          {},
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
         setUnreadCount(0);
       } catch (error) {
         console.error(error);
@@ -56,7 +58,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Special email allowed to see EOD Reports regardless of role
   const isSpecialAccountant =
     (user?.email || '').toLowerCase() === 'accounts@mavionaerospace.com';
 
@@ -88,8 +89,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { name: 'My Profile', icon: UserCircle, path: '/profile' },
   ];
 
-  // If this is the special accounts email (even if role is employee),
-  // inject EOD Reports link into their sidebar
   if (isSpecialAccountant && user?.role !== 'admin') {
     employeeNav.splice(2, 0, {
       name: 'EOD Reports',
@@ -103,9 +102,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div
       className="flex h-screen w-full overflow-hidden font-sans bg-cover bg-center bg-fixed"
-      style={{
-        backgroundImage: "url('/images/ems-nature-bg.png')"
-      }}
+      style={{ backgroundImage: "url('/images/ems-nature-bg.png')" }}
     >
       <div className="fixed inset-0 bg-slate-950/20 pointer-events-none" />
 
@@ -128,7 +125,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
         `}
       >
-        {/* LOGO */}
         <div className="h-24 flex items-center justify-between px-6 border-b border-white/10">
           <div className="group cursor-pointer">
             <img
@@ -145,7 +141,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
-        {/* Navigation */}
         <div className="flex-1 overflow-y-auto py-7">
           <p className="px-6 text-xs font-bold text-slate-400 uppercase tracking-[3px] mb-5">
             Menu
@@ -181,7 +176,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </nav>
         </div>
 
-        {/* Logout */}
         <div className="p-4 border-t border-white/10">
           <button
             onClick={handleLogout}
@@ -236,33 +230,38 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     <h3 className="font-bold text-white">Notifications</h3>
                   </div>
                   <div className="max-h-64 overflow-y-auto custom-scrollbar">
-                    {recentAnnouncements.length === 0 ? (
+                    {recentNotifications.length === 0 ? (
                       <div className="p-4 text-center text-sm text-slate-400">
-                        No announcements yet.
+                        No notifications yet.
                       </div>
                     ) : (
-                      recentAnnouncements.map((ann) => (
+                      recentNotifications.map((n) => (
                         <div
-                          key={ann.id}
+                          key={`${n.kind}-${n.id}`}
                           className="p-4 border-b border-white/5 hover:bg-white/5 transition-colors"
                         >
-                          <p className="font-semibold text-sm text-white">{ann.title}</p>
+                          <div className="flex items-center gap-1.5 mb-1">
+                            {n.kind === 'task' ? (
+                              <Briefcase size={12} className="text-orange-400 shrink-0" />
+                            ) : (
+                              <Bell size={12} className="text-orange-400 shrink-0" />
+                            )}
+                            <p className="font-semibold text-sm text-white truncate">
+                              {n.title}
+                            </p>
+                          </div>
                           <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                            {ann.content}
+                            {n.content}
                           </p>
                           <p className="text-[10px] text-slate-500 mt-2">
-                            {new Date(ann.date).toLocaleDateString()}
+                            {new Date(n.date).toLocaleDateString()}
                           </p>
                         </div>
                       ))
                     )}
                   </div>
                   <Link
-                    to={
-                      user?.role === 'admin'
-                        ? '/admin/announcements'
-                        : '/employee/announcements'
-                    }
+                    to={user?.role === 'admin' ? '/admin/announcements' : '/employee/announcements'}
                     onClick={() => setShowNotifications(false)}
                     className="block p-3 text-center text-sm font-semibold text-orange-400 hover:text-orange-300 bg-slate-800/50 hover:bg-slate-800 transition-colors"
                   >
