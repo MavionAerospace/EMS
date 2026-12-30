@@ -11,8 +11,20 @@ export class WorklogsController {
 
   @Post('submit')
   @Roles('employee', 'intern', 'special_employee', 'admin')
-  submitLog(@Body('description') desc: string, @Body('imageBase64') img: string, @Request() req: any) {
-    return this.worklogsService.submitLog(req.user.userId, desc);
+  submitLog(
+    @Body('description') desc: string,
+    @Body('taskTitle') taskTitle?: string,
+    @Body('assignedBy') assignedBy?: string,
+    @Body('remarks') remarks?: string,
+    @Request() req?: any,
+  ) {
+    return this.worklogsService.submitLog(
+      req.user.userId,
+      desc,
+      taskTitle,
+      assignedBy,
+      remarks,
+    );
   }
 
   @Get('today-status')
@@ -39,8 +51,6 @@ export class WorklogsController {
     return this.worklogsService.getAllLogs();
   }
 
-  // Get all employees + EOD for a date (or today if no date)
-  // Allowed for admin AND any logged-in employee (e.g. accounts@mavionaerospace.com)
   @Get('by-date')
   @Roles('admin', 'employee', 'intern', 'special_employee')
   getByDate(@Query('date') date: string) {
