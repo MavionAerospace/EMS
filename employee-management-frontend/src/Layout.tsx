@@ -13,7 +13,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const [recentAnnouncements, setRecentAnnouncements] = useState<any[]>([]);
@@ -57,6 +56,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // Special email allowed to see EOD Reports regardless of role
+  const isSpecialAccountant =
+    (user?.email || '').toLowerCase() === 'accounts@mavionaerospace.com';
+
   const adminNav = [
     { name: 'Dashboard', icon: LayoutDashboard, path: '/admin' },
     { name: 'Employees', icon: Users, path: '/admin/employees-list' },
@@ -84,6 +87,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { name: 'To-Do List', icon: ListTodo, path: '/todo' },
     { name: 'My Profile', icon: UserCircle, path: '/profile' },
   ];
+
+  // If this is the special accounts email (even if role is employee),
+  // inject EOD Reports link into their sidebar
+  if (isSpecialAccountant && user?.role !== 'admin') {
+    employeeNav.splice(2, 0, {
+      name: 'EOD Reports',
+      icon: FileCheck,
+      path: '/admin/eod-reports',
+    });
+  }
 
   const navItems = user?.role === 'admin' ? adminNav : employeeNav;
 
@@ -115,16 +128,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
         `}
       >
-        {/* LOGO SECTION */}
+        {/* LOGO */}
         <div className="h-24 flex items-center justify-between px-6 border-b border-white/10">
           <div className="group cursor-pointer">
-            <img 
-              src="/mavion-logo.png" 
-              alt="Mavion Logo" 
+            <img
+              src="/mavion-logo.png"
+              alt="Mavion Logo"
               className="h-12 w-auto object-contain transition-all duration-300 group-hover:scale-105 group-hover:drop-shadow-[0_0_8px_rgba(251,146,60,0.8)]"
             />
           </div>
-
           <button
             onClick={() => setIsMobileMenuOpen(false)}
             className="lg:hidden text-slate-300 hover:text-orange-400"
@@ -142,7 +154,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <nav className="space-y-2 px-3">
             {navItems.map((item) => {
               const isActive = location.pathname === item.path;
-
               return (
                 <Link
                   key={item.name}
@@ -184,16 +195,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* MAIN CONTENT */}
+      {/* MAIN */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0 h-full">
-
-        {/* TOPBAR - FIXED Z-INDEX */}
         <header
           className="h-20 shrink-0 flex items-center justify-between
           px-4 sm:px-8
           bg-white/15 backdrop-blur-xl
           border-b border-white/25 shadow-lg
-          relative z-50" 
+          relative z-50"
         >
           <div className="flex items-center gap-4">
             <button
@@ -209,10 +218,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-4 sm:gap-6">
-            
-            {/* Notification Bell */}
+            {/* Bell */}
             <div className="relative">
-              <button 
+              <button
                 onClick={handleBellClick}
                 className="relative text-white hover:text-orange-300 transition p-1"
               >
@@ -222,7 +230,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 )}
               </button>
 
-              {/* DROPDOWN - FIXED Z-INDEX */}
               {showNotifications && (
                 <div className="absolute right-0 mt-3 w-80 bg-slate-900/95 backdrop-blur-xl rounded-xl shadow-2xl border border-white/10 z-[100] animate-fade-in-up overflow-hidden">
                   <div className="p-4 border-b border-white/10 bg-slate-800/50 flex justify-between items-center">
@@ -230,19 +237,32 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   </div>
                   <div className="max-h-64 overflow-y-auto custom-scrollbar">
                     {recentAnnouncements.length === 0 ? (
-                      <div className="p-4 text-center text-sm text-slate-400">No announcements yet.</div>
+                      <div className="p-4 text-center text-sm text-slate-400">
+                        No announcements yet.
+                      </div>
                     ) : (
-                      recentAnnouncements.map(ann => (
-                        <div key={ann.id} className="p-4 border-b border-white/5 hover:bg-white/5 transition-colors">
+                      recentAnnouncements.map((ann) => (
+                        <div
+                          key={ann.id}
+                          className="p-4 border-b border-white/5 hover:bg-white/5 transition-colors"
+                        >
                           <p className="font-semibold text-sm text-white">{ann.title}</p>
-                          <p className="text-xs text-slate-400 mt-1 line-clamp-2">{ann.content}</p>
-                          <p className="text-[10px] text-slate-500 mt-2">{new Date(ann.date).toLocaleDateString()}</p>
+                          <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                            {ann.content}
+                          </p>
+                          <p className="text-[10px] text-slate-500 mt-2">
+                            {new Date(ann.date).toLocaleDateString()}
+                          </p>
                         </div>
                       ))
                     )}
                   </div>
-                  <Link 
-                    to={user?.role === 'admin' ? '/admin/announcements' : '/employee/announcements'}
+                  <Link
+                    to={
+                      user?.role === 'admin'
+                        ? '/admin/announcements'
+                        : '/employee/announcements'
+                    }
                     onClick={() => setShowNotifications(false)}
                     className="block p-3 text-center text-sm font-semibold text-orange-400 hover:text-orange-300 bg-slate-800/50 hover:bg-slate-800 transition-colors"
                   >
@@ -256,29 +276,26 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
             <div className="flex items-center gap-3">
               <div className="text-right hidden sm:block">
-                <p className="text-sm font-bold text-white">
-                  {user?.name}
-                </p>
+                <p className="text-sm font-bold text-white">{user?.name}</p>
                 <p className="text-xs text-white/70 capitalize">
                   {user?.role?.replace('_', ' ')}
                 </p>
               </div>
 
-              <div className="h-11 w-11 rounded-full
+              <div
+                className="h-11 w-11 rounded-full
                 bg-gradient-to-br from-orange-400 to-orange-600
                 flex items-center justify-center text-white font-bold
-                border-2 border-white/50 shadow-lg">
+                border-2 border-white/50 shadow-lg"
+              >
                 {user?.name?.charAt(0).toUpperCase()}
               </div>
             </div>
           </div>
         </header>
 
-        {/* PAGE CONTENT */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <div className="max-w-7xl mx-auto animate-fade-in-up">
-            {children}
-          </div>
+          <div className="max-w-7xl mx-auto animate-fade-in-up">{children}</div>
         </main>
       </div>
     </div>
