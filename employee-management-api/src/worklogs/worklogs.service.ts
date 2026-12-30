@@ -16,6 +16,19 @@ export class WorklogsService {
     assignedBy?: string,
     remarks?: string,
   ) {
+    if (!taskTitle?.trim()) {
+      throw new BadRequestException('Task Title is required');
+    }
+    if (!assignedBy?.trim()) {
+      throw new BadRequestException('Assigned By is required');
+    }
+    if (!desc?.trim()) {
+      throw new BadRequestException('Description is required');
+    }
+    if (!remarks?.trim()) {
+      throw new BadRequestException('Remarks is required');
+    }
+
     const employee = await this.prisma.employee.findUnique({ where: { userId } });
     if (!employee) throw new BadRequestException('Employee profile not found');
 
@@ -29,10 +42,10 @@ export class WorklogsService {
       return this.prisma.workLog.update({
         where: { id: existing.id },
         data: {
-          description: desc,
-          taskTitle: taskTitle || null,
-          assignedBy: assignedBy || null,
-          remarks: remarks || null,
+          description: desc.trim(),
+          taskTitle: taskTitle.trim(),
+          assignedBy: assignedBy.trim(),
+          remarks: remarks.trim(),
           status: 'submitted',
         },
       });
@@ -42,10 +55,10 @@ export class WorklogsService {
       data: {
         employeeId: employee.id,
         date: today,
-        description: desc,
-        taskTitle: taskTitle || null,
-        assignedBy: assignedBy || null,
-        remarks: remarks || null,
+        description: desc.trim(),
+        taskTitle: taskTitle.trim(),
+        assignedBy: assignedBy.trim(),
+        remarks: remarks.trim(),
         status: 'submitted',
       },
     });
