@@ -154,8 +154,20 @@ export default function EmployeeDashboard() {
   };
 
   const submitWorkLog = async () => {
+    if (!logTaskTitle.trim()) {
+      alert('Please enter the Task Title.');
+      return;
+    }
+    if (!logAssignedBy.trim()) {
+      alert('Please enter who Assigned the task.');
+      return;
+    }
     if (!logDesc.trim()) {
       alert('Please write a description of your work.');
+      return;
+    }
+    if (!logRemarks.trim()) {
+      alert('Please enter Remarks.');
       return;
     }
     if (!attendanceStatus) {
@@ -182,8 +194,9 @@ export default function EmployeeDashboard() {
       setLogAssignedBy('');
       setLogRemarks('');
       setLogSuccess(true);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to submit log', error);
+      alert(error.response?.data?.message || 'Failed to submit EOD report');
     } finally {
       setSubmittingLog(false);
     }
@@ -374,9 +387,12 @@ export default function EmployeeDashboard() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Task Title</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Task Title <span className="text-red-500">*</span>
+              </label>
               <input
                 type="text"
+                required
                 value={logTaskTitle}
                 onChange={(e) => setLogTaskTitle(e.target.value)}
                 placeholder="e.g., EOD Reports page"
@@ -384,9 +400,12 @@ export default function EmployeeDashboard() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Assigned By</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Assigned By <span className="text-red-500">*</span>
+              </label>
               <input
                 type="text"
+                required
                 value={logAssignedBy}
                 onChange={(e) => setLogAssignedBy(e.target.value)}
                 placeholder="e.g., Admin"
@@ -394,26 +413,33 @@ export default function EmployeeDashboard() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Remarks</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Remarks <span className="text-red-500">*</span>
+              </label>
               <input
                 type="text"
+                required
                 value={logRemarks}
                 onChange={(e) => setLogRemarks(e.target.value)}
-                placeholder="Optional remarks"
+                placeholder="e.g., Completed on time"
                 className="w-full bg-white/80 border border-slate-200 rounded-xl p-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-400"
               />
             </div>
           </div>
 
+          <label className="block text-xs font-bold text-slate-700 mb-1">
+            Description <span className="text-red-500">*</span>
+          </label>
           <textarea
             className="w-full bg-white/80 border border-slate-200 rounded-xl p-4 mb-4 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 transition-all resize-y"
             rows={4}
+            required
             placeholder="e.g., I developed the new login page..."
             value={logDesc}
             onChange={(e) => setLogDesc(e.target.value)}
           />
           <div className="flex flex-col sm:flex-row justify-between items-center gap-3">
-            <p className="text-xs text-slate-500">Please provide a clear description of your work.</p>
+            <p className="text-xs text-slate-500">All fields marked <span className="text-red-500">*</span> are required.</p>
             <button onClick={submitWorkLog} disabled={submittingLog} className="w-full sm:w-auto bg-orange-500 text-white px-7 py-3 rounded-xl text-sm font-bold hover:bg-orange-600 hover:shadow-lg hover:shadow-orange-500/30 transition-all duration-300 disabled:opacity-60 flex items-center justify-center gap-2">
               {submittingLog ? <><Clock size={17} className="animate-spin" /> Submitting...</> : <><Send size={17} /> Submit Log</>}
             </button>
