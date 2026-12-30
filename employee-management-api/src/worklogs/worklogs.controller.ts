@@ -39,9 +39,10 @@ export class WorklogsController {
     return this.worklogsService.getAllLogs();
   }
 
-  // NEW — get all employees + EOD for a date (or today if no date)
+  // Get all employees + EOD for a date (or today if no date)
+  // Allowed for admin AND any logged-in employee (e.g. accounts@mavionaerospace.com)
   @Get('by-date')
-  @Roles('admin')
+  @Roles('admin', 'employee', 'intern', 'special_employee')
   getByDate(@Query('date') date: string) {
     const targetDate = date || new Date().toISOString().split('T')[0];
     return this.worklogsService.getLogsByDate(targetDate);
