@@ -5,39 +5,34 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export class WorklogsService {
   constructor(private prisma: PrismaService) {}
 
-  // SAFE DATE: 12:00 UTC of the local calendar day
   private localDateAsUtcNoon(d: Date = new Date()): Date {
     return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0));
   }
 
-  async submitLog(userId: string, description: string) {
+  async submitLog(userId: string, desc: string) {
     const employee = await this.prisma.employee.findUnique({ where: { userId } });
-    if (!employee) throw new BadRequestException('Employee not found');
+    if (!employee) throw new BadRequestException('Employee profile not found');
 
     const today = this.localDateAsUtcNoon();
+
+    const existing = await this.prisma.workLog.findFirst({
+      where: { employeeId: employee.id, date: today },
+    });
+
+    if (existing) {
+      return this.prisma.workLog.update({
+        where: { id: existing.id },
+        data: { description: desc, status: 'submitted' },
+      });
+    }
 
     return this.prisma.workLog.create({
       data: {
         employeeId: employee.id,
-        description,
-        status: 'pending',
         date: today,
+        description: desc,
+        status: 'submitted',
       },
-    });
-  }
-
-  async getMyLogs(userId: string) {
-    const employee = await this.prisma.employee.findUnique({ where: { userId } });
-    return this.prisma.workLog.findMany({
-      where: { employeeId: employee?.id },
-      orderBy: { date: 'desc' },
-    });
-  }
-
-  async getAllLogs() {
-    return this.prisma.workLog.findMany({
-      include: { employee: { select: { fullName: true, roleTitle: true } } },
-      orderBy: { date: 'desc' },
     });
   }
 
@@ -46,7 +41,6 @@ export class WorklogsService {
     if (!employee) return { submitted: false };
 
     const today = this.localDateAsUtcNoon();
-
     const log = await this.prisma.workLog.findFirst({
       where: { employeeId: employee.id, date: today },
     });
@@ -54,50 +48,49 @@ export class WorklogsService {
     return { submitted: !!log };
   }
 
-  async reviewWorkLog(logId: string, status: 'approved' | 'rejected') {
-    return this.prisma.workLog.update({
-      where: { id: logId },
-      data: { status },
-      include: { employee: true },
+  async getMyLogs(userId: string) {
+    const employee = await this.prisma.employee.findUnique({ where: { userId } });
+    if (!employee) return [];
+
+    return this.prisma.workLog.findMany({
+      where: { employeeId: employee.id },
+      orderBy: { date: 'desc' },
     });
   }
 
-  // NEW: fetch all employees + their EOD for a given date (empty if none submitted)
-  async getLogsByDate(dateStr: string) {
-    const date = new Date(dateStr);
-    date.setHours(0, 0, 0, 0);
-    const next = new Date(date);
-    next.setDate(date.getDate() + 1);
+  async getAllLogs() {
+    return this.prisma.workLog.findMany({
+      include: {
+        employee: { select: { fullName: true, roleTitle: true, email: true } },
+      },
+      orderBy: { date: 'desc' },
+    });
+  }
 
-    // Fetch all 13 employees (CEO/MD are not in Employee table anyway)
+  async reviewWorkLog(id: string, status: 'approved' | 'rejected') {
+    return this.prisma.workLog.update({
+      where: { id },
+      data: { status },
+    });
+  }
+
+  async getLogsByDate(dateString: string) {
+    const start = new Date(dateString);
+    start.setUTCHours(0, 0, 0, 0);
+    const end = new Date(dateString);
+    end.setUTCHours(23, 59, 59, 999);
+
     const employees = await this.prisma.employee.findMany({
-      select: {
-        id: true,
-        employeeCode: true,
-        fullName: true,
-        roleTitle: true,
-        department: true,
-        isIntern: true,
+      include: {
+        workLogs: {
+          where: { date: { gte: start, lte: end } },
+        },
       },
-      orderBy: { employeeCode: 'asc' },
+      orderBy: { fullName: 'asc' },
     });
 
-    // Fetch worklogs for that date
-    const logs = await this.prisma.workLog.findMany({
-      where: {
-        date: { gte: date, lt: next },
-      },
-    });
-
-    // Map employeeId → log
-    const logByEmployee = new Map<string, any>();
-    for (const l of logs) {
-      logByEmployee.set(l.employeeId, l);
-    }
-
-    // Build the combined array (all employees, EOD null if not submitted)
-    return employees.map(emp => {
-      const log = logByEmployee.get(emp.id);
+    return employees.map((emp) => {
+      const log = emp.workLogs[0];
       return {
         employeeId: emp.id,
         employeeCode: emp.employeeCode,
@@ -108,8 +101,8 @@ export class WorklogsService {
         submitted: !!log,
         logId: log?.id || null,
         description: log?.description || null,
-        submittedAt: log?.createdAt || null,
-        status: log?.status || null,
+        submittedAt: log?.date || null,
+        status: log ? 'Submitted' : null,
       };
     });
   }
