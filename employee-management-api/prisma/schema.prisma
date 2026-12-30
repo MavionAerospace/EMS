@@ -141,6 +141,9 @@ model WorkLog {
   imageBase64  String?
   status       String   @default("pending")
   createdAt    DateTime @default(now())
+  taskTitle   String?
+assignedBy  String?
+remarks     String?
 }
 model Announcement {
   id        String   @id @default(uuid())
