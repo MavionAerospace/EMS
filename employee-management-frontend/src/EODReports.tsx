@@ -1,166 +1,211 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { toPng } from 'html-to-image';
+import axios from 'axios';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
-import axios from 'axios';
-import { FileCheck, Calendar, CheckCircle } from 'lucide-react';
+import { Download, Calendar, FileText } from 'lucide-react';
 
-export default function EODReports() {
-  const { token } = useAuth();
-  const [eodDate, setEodDate] = useState(new Date().toISOString().split('T')[0]);
-  const [eodByDate, setEodByDate] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+interface EodReport {
+  id: string;
+  date: string;
+  remarks?: string;
+  status?: string;
+  completedAt?: string;
+  employee: {
+    employeeCode?: string;
+    fullName: string;
+    roleTitle: string;
+  };
+  task?: {
+    title: string;
+    description?: string;
+  };
+  assignedBy?: {
+    fullName: string;
+  };
+}
 
-  const fetchByDate = async (date: string) => {
+// 👇 Set the email of the ONLY employee who should see the download button
+const ALLOWED_DOWNLOAD_EMAILS = [
+  'accountant@mavionaerospace.com', // change this to the actual employee's email
+];
+
+export default function EodReports() {
+  const { token, user } = useAuth();
+  const [reports, setReports] = useState<EodReport[]>([]);
+  const [selectedDate, setSelectedDate] = useState(
+    new Date().toISOString().split('T')[0]
+  );
+  const [loading, setLoading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const tableRef = useRef<HTMLDivElement>(null);
+
+  // Check if the logged-in user is the allowed employee
+  const canDownload = ALLOWED_DOWNLOAD_EMAILS.includes(
+    (user?.email || '').toLowerCase()
+  );
+
+  const fetchReports = async (date: string) => {
     setLoading(true);
     try {
-      const res = await axios.get(`/api/worklogs/by-date?date=${date}`, {
-        headers: { Authorization: `Bearer ${token}` }
+      const res = await axios.get(`/api/worklogs/daily?date=${date}`, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-      setEodByDate(res.data);
-    } catch (error) {
-      console.error('Failed to fetch EODs by date', error);
+      setReports(res.data);
+    } catch (err) {
+      console.error('Failed to fetch EOD reports', err);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchByDate(eodDate);
-  }, [eodDate, token]);
+    if (token) fetchReports(selectedDate);
+  }, [selectedDate, token]);
 
-  const submittedCount = eodByDate.filter(e => e.submitted).length;
-  const totalForDate = eodByDate.length;
-
-  const todayStr = new Date().toISOString().split('T')[0];
-  const yesterdayDate = new Date();
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterdayStr = yesterdayDate.toISOString().split('T')[0];
+  const handleDownloadImage = async () => {
+    if (!tableRef.current || !canDownload) return;
+    setDownloading(true);
+    try {
+      const dataUrl = await toPng(tableRef.current, {
+        cacheBust: true,
+        backgroundColor: '#ffffff',
+        pixelRatio: 2,
+      });
+      const link = document.createElement('a');
+      link.download = `EOD-Reports-${selectedDate}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('Failed to download image', err);
+      alert('Could not generate image. Please try again.');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <Layout>
-      <div className="mb-8">
-        <h2 className="text-2xl md:text-3xl font-bold text-white drop-shadow-md flex items-center">
-          <FileCheck className="w-7 h-7 mr-3 text-orange-400" />
-          EOD Reports
-        </h2>
-        <p className="text-slate-200 mt-1 drop-shadow-sm">
-          View all submitted EOD reports by date — every employee, submitted or not.
-        </p>
-      </div>
-
-      {/* Date controls */}
-      <div className="bg-white/65 backdrop-blur-xl p-5 rounded-2xl shadow-xl border border-white/50 mb-6 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-        <div className="flex items-center gap-3 bg-white/80 px-4 py-2 rounded-xl border border-slate-200">
-          <Calendar className="w-5 h-5 text-orange-500" />
-          <input
-            type="date"
-            value={eodDate}
-            max={todayStr}
-            onChange={(e) => setEodDate(e.target.value)}
-            className="focus:outline-none text-slate-800 font-bold bg-transparent"
-          />
-        </div>
-
-        <div className="flex gap-2">
-          <button
-            onClick={() => setEodDate(todayStr)}
-            className={`px-4 py-2 text-sm font-bold rounded-lg transition-all ${
-              eodDate === todayStr
-                ? 'bg-orange-500 text-white shadow-md'
-                : 'bg-white/80 text-slate-600 hover:text-orange-600'
-            }`}
-          >
-            Today
-          </button>
-          <button
-            onClick={() => setEodDate(yesterdayStr)}
-            className={`px-4 py-2 text-sm font-bold rounded-lg transition-all ${
-              eodDate === yesterdayStr
-                ? 'bg-orange-500 text-white shadow-md'
-                : 'bg-white/80 text-slate-600 hover:text-orange-600'
-            }`}
-          >
-            Yesterday
-          </button>
-        </div>
-      </div>
-
-      {/* Summary bar */}
-      <div className="mb-4 px-2 flex items-center justify-between text-xs font-bold text-slate-200">
-        <span className="drop-shadow-sm">
-          {new Date(eodDate).toLocaleDateString('en-IN', {
-            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-          })}
-        </span>
-        <span className="flex items-center gap-2 drop-shadow-sm">
-          <span className="text-green-300">{submittedCount} submitted</span>
-          <span className="text-slate-400">·</span>
-          <span>{totalForDate - submittedCount} not submitted</span>
-        </span>
-      </div>
-
-      {loading ? (
-        <div className="min-h-[40vh] flex flex-col items-center justify-center">
-          <div className="w-14 h-14 border-4 border-white/30 border-t-orange-500 rounded-full animate-spin mb-5" />
-          <p className="text-white font-semibold text-lg drop-shadow-lg">Loading reports...</p>
-        </div>
-      ) : eodByDate.length === 0 ? (
-        <div className="bg-white/65 backdrop-blur-xl p-10 rounded-2xl shadow-xl border border-white/50 text-center">
-          <div className="w-20 h-20 rounded-2xl bg-green-500/15 flex items-center justify-center mx-auto mb-5">
-            <CheckCircle className="w-10 h-10 text-green-600" />
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Top Controls */}
+        <div className="bg-white/65 backdrop-blur-xl p-6 rounded-2xl border border-white/50 shadow-xl flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+              <FileText className="text-orange-500" /> Daily EOD Reports
+            </h1>
+            <p className="text-sm text-slate-600 mt-1">
+              View and download employee End-of-Day reports.
+            </p>
           </div>
-          <h3 className="text-lg font-bold text-slate-900 mb-1">No employees found</h3>
-          <p className="text-slate-600 text-sm">Nothing to show for this date.</p>
-        </div>
-      ) : (
-        <div className="bg-white/65 backdrop-blur-xl shadow-xl rounded-2xl border border-white/50 overflow-hidden">
-          <div className="divide-y divide-slate-200/50">
-            {eodByDate.map((entry) => (
-              <div
-                key={entry.employeeId}
-                className={`p-5 transition-colors ${entry.submitted ? 'hover:bg-white/40' : 'bg-slate-50/40'}`}
+
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+              <Calendar size={16} className="text-orange-500" />
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="text-sm text-slate-800 outline-none"
+              />
+            </div>
+
+            {/* 👇 Download button only visible to the specific employee */}
+            {canDownload && (
+              <button
+                onClick={handleDownloadImage}
+                disabled={downloading || reports.length === 0}
+                className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-md transition disabled:opacity-50"
               >
-                <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <span className="text-xs font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
-                    {entry.employeeCode || '—'}
-                  </span>
-                  <span className="text-sm font-bold text-slate-900">{entry.fullName}</span>
-                  <span className="text-xs text-slate-500">· {entry.roleTitle}</span>
-                  <span className="text-xs text-slate-500">· {entry.department || '—'}</span>
-                  {entry.isIntern && (
-                    <span className="text-[10px] font-bold uppercase bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
-                      Intern
-                    </span>
-                  )}
-                  {entry.submitted ? (
-                    <span className="ml-auto text-xs text-slate-400">
-                      Submitted at {new Date(entry.submittedAt).toLocaleTimeString('en-IN', {
-                        hour: '2-digit', minute: '2-digit'
-                      })}
-                    </span>
-                  ) : (
-                    <span className="ml-auto text-[10px] font-bold uppercase bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full">
-                      Not Submitted
-                    </span>
-                  )}
-                </div>
-
-                {entry.submitted ? (
-                  <div className="bg-white/70 border border-slate-200 rounded-xl p-4 mt-2">
-                    <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
-                      {entry.description}
-                    </p>
-                  </div>
-                ) : (
-                  <p className="text-sm text-slate-400 italic mt-2 pl-1">
-                    No EOD report submitted for this date.
-                  </p>
-                )}
-              </div>
-            ))}
+                <Download size={17} />
+                {downloading ? 'Generating...' : 'Download Image'}
+              </button>
+            )}
           </div>
         </div>
-      )}
+
+        {/* Report Table */}
+        {loading ? (
+          <p className="text-center text-white py-10">Loading reports...</p>
+        ) : reports.length === 0 ? (
+          <div className="bg-white/65 backdrop-blur-xl p-10 rounded-2xl text-center text-slate-600 border border-white/50">
+            No EOD reports submitted on {selectedDate}.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <div
+              ref={tableRef}
+              className="bg-white rounded-2xl shadow-xl border border-slate-200 p-6 min-w-[1100px]"
+            >
+              <div className="flex items-center justify-between border-b border-slate-200 pb-4 mb-4">
+                <div>
+                  <h2 className="text-xl font-extrabold text-slate-900">
+                    Mavion Aerospace — Daily EOD Report
+                  </h2>
+                  <p className="text-sm text-slate-500">Date: {selectedDate}</p>
+                </div>
+                <div className="text-sm text-slate-500">
+                  Total Records: <strong>{reports.length}</strong>
+                </div>
+              </div>
+
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider">
+                    <th className="p-3 border border-slate-200">S.No</th>
+                    <th className="p-3 border border-slate-200">Employee Name</th>
+                    <th className="p-3 border border-slate-200">Designation</th>
+                    <th className="p-3 border border-slate-200">Task Title</th>
+                    <th className="p-3 border border-slate-200">Task Description</th>
+                    <th className="p-3 border border-slate-200">Assigned By</th>
+                    <th className="p-3 border border-slate-200">Status</th>
+                    <th className="p-3 border border-slate-200">Completion Date</th>
+                    <th className="p-3 border border-slate-200">Remarks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reports.map((r, index) => (
+                    <tr key={r.id} className="text-sm text-slate-800">
+                      <td className="p-3 border border-slate-200 text-center">
+                        {index + 1}
+                      </td>
+                      <td className="p-3 border border-slate-200 font-semibold">
+                        {r.employee?.fullName || '-'}
+                      </td>
+                      <td className="p-3 border border-slate-200 text-slate-600">
+                        {r.employee?.roleTitle || '-'}
+                      </td>
+                      <td className="p-3 border border-slate-200">
+                        {r.task?.title || '-'}
+                      </td>
+                      <td className="p-3 border border-slate-200 text-slate-600 max-w-xs whitespace-pre-wrap">
+                        {r.task?.description || r.remarks || '-'}
+                      </td>
+                      <td className="p-3 border border-slate-200">
+                        {r.assignedBy?.fullName || '-'}
+                      </td>
+                      <td className="p-3 border border-slate-200">
+                        <span className="px-2 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">
+                          {r.status || 'Submitted'}
+                        </span>
+                      </td>
+                      <td className="p-3 border border-slate-200 whitespace-nowrap">
+                        {r.completedAt
+                          ? new Date(r.completedAt).toLocaleDateString('en-IN')
+                          : r.date
+                          ? new Date(r.date).toLocaleDateString('en-IN')
+                          : '-'}
+                      </td>
+                      <td className="p-3 border border-slate-200 text-slate-600 max-w-xs whitespace-pre-wrap">
+                        {r.remarks || '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
     </Layout>
   );
 }
