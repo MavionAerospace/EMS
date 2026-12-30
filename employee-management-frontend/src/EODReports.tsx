@@ -15,7 +15,10 @@ interface EodRow {
   isIntern: boolean;
   submitted: boolean;
   logId: string | null;
+  taskTitle: string | null;
   description: string | null;
+  assignedBy: string | null;
+  remarks: string | null;
   submittedAt: string | null;
   status: string | null;
 }
@@ -176,11 +179,15 @@ export default function EODReports() {
                       <td className="p-3 border border-slate-200 text-slate-600">
                         {r.roleTitle || '-'}
                       </td>
-                      <td className="p-3 border border-slate-200">-</td>
+                      <td className="p-3 border border-slate-200">
+                        {r.taskTitle || '-'}
+                      </td>
                       <td className="p-3 border border-slate-200 text-slate-600 max-w-xs whitespace-pre-wrap">
                         {r.description || '-'}
                       </td>
-                      <td className="p-3 border border-slate-200">-</td>
+                      <td className="p-3 border border-slate-200">
+                        {r.assignedBy || '-'}
+                      </td>
                       <td className="p-3 border border-slate-200">
                         <span
                           className={`px-2 py-1 rounded-full text-xs font-bold ${
@@ -198,7 +205,7 @@ export default function EODReports() {
                           : '-'}
                       </td>
                       <td className="p-3 border border-slate-200 text-slate-600 max-w-xs whitespace-pre-wrap">
-                        -
+                        {r.remarks || '-'}
                       </td>
                     </tr>
                   ))}
