@@ -33,6 +33,12 @@ export class AnnouncementsController {
     return this.announcementsService.getUnreadCount(req.user.userId);
   }
 
+  @Get('recent')
+  @Roles('admin', 'employee', 'intern', 'special_employee')
+  getRecent(@Request() req: any) {
+    return this.announcementsService.getRecentNotifications(req.user.userId);
+  }
+
   @Post('mark-read')
   @Roles('admin', 'employee', 'intern', 'special_employee')
   markAllAsRead(@Request() req: any) {
