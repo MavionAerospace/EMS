@@ -31,6 +31,9 @@ export default function EmployeeDashboard() {
   const [clockingIn, setClockingIn] = useState(false);
   const [showLogForm, setShowLogForm] = useState(false);
   const [logDesc, setLogDesc] = useState('');
+  const [logTaskTitle, setLogTaskTitle] = useState('');
+  const [logAssignedBy, setLogAssignedBy] = useState('');
+  const [logRemarks, setLogRemarks] = useState('');
   const [logSuccess, setLogSuccess] = useState(false);
   const [submittingLog, setSubmittingLog] = useState(false);
 
@@ -163,12 +166,21 @@ export default function EmployeeDashboard() {
     setSubmittingLog(true);
 
     try {
-      await axios.post('/api/worklogs/submit',
-        { description: logDesc },
+      await axios.post(
+        '/api/worklogs/submit',
+        {
+          description: logDesc,
+          taskTitle: logTaskTitle,
+          assignedBy: logAssignedBy,
+          remarks: logRemarks,
+        },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setShowLogForm(false);
       setLogDesc('');
+      setLogTaskTitle('');
+      setLogAssignedBy('');
+      setLogRemarks('');
       setLogSuccess(true);
     } catch (error) {
       console.error('Failed to submit log', error);
@@ -359,6 +371,40 @@ export default function EmployeeDashboard() {
               <p className="text-sm text-slate-500">Share your work progress and daily achievements.</p>
             </div>
           </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Task Title</label>
+              <input
+                type="text"
+                value={logTaskTitle}
+                onChange={(e) => setLogTaskTitle(e.target.value)}
+                placeholder="e.g., EOD Reports page"
+                className="w-full bg-white/80 border border-slate-200 rounded-xl p-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-400"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Assigned By</label>
+              <input
+                type="text"
+                value={logAssignedBy}
+                onChange={(e) => setLogAssignedBy(e.target.value)}
+                placeholder="e.g., Admin"
+                className="w-full bg-white/80 border border-slate-200 rounded-xl p-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-400"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Remarks</label>
+              <input
+                type="text"
+                value={logRemarks}
+                onChange={(e) => setLogRemarks(e.target.value)}
+                placeholder="Optional remarks"
+                className="w-full bg-white/80 border border-slate-200 rounded-xl p-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-400"
+              />
+            </div>
+          </div>
+
           <textarea
             className="w-full bg-white/80 border border-slate-200 rounded-xl p-4 mb-4 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 transition-all resize-y"
             rows={4}
