@@ -8,7 +8,28 @@ export class WorklogsService {
   private localDateAsUtcNoon(d: Date = new Date()): Date {
     return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0));
   }
+async updateWorkLogDetails(
+  id: string,
+  data: {
+    taskTitle?: string;
+    assignedBy?: string;
+    description?: string;
+    remarks?: string;
+  },
+) {
+  const existing = await this.prisma.workLog.findUnique({ where: { id } });
+  if (!existing) throw new BadRequestException('Work log not found');
 
+  return this.prisma.workLog.update({
+    where: { id },
+    data: {
+      taskTitle: data.taskTitle !== undefined ? data.taskTitle.trim() : existing.taskTitle,
+      assignedBy: data.assignedBy !== undefined ? data.assignedBy.trim() : existing.assignedBy,
+      description: data.description !== undefined ? data.description.trim() : existing.description,
+      remarks: data.remarks !== undefined ? data.remarks.trim() : existing.remarks,
+    },
+  });
+}
   async submitLog(
     userId: string,
     desc: string,
