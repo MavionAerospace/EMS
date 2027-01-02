@@ -66,6 +66,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { name: 'Employees', icon: Users, path: '/admin/employees-list' },
     { name: 'Tasks', icon: Briefcase, path: '/admin/assign-task' },
     { name: 'Performance', icon: BarChart2, path: '/admin/performance' },
+    { name: 'Projects', icon: FolderKanban, path: '/projects' },
     { name: 'Attendance', icon: Calendar, path: '/attendance' },
     { name: 'EOD Reports', icon: FileCheck, path: '/admin/eod-reports' },
     { name: 'HR Requests', icon: Clock, path: '/admin/requests' },
@@ -83,6 +84,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const employeeNav = [
     { name: 'My Workspace', icon: LayoutDashboard, path: '/employee' },
     { name: 'My Performance', icon: BarChart2, path: '/employee/performance' },
+    { name: 'Projects', icon: FolderKanban, path: '/projects' },
     { name: 'HR & Requests', icon: Clock, path: '/employee/requests' },
     { name: 'Announcements', icon: Bell, path: '/employee/announcements' },
     { name: 'To-Do List', icon: ListTodo, path: '/todo' },
