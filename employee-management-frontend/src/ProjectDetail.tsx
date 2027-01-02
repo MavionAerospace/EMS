@@ -4,7 +4,7 @@ import axios from 'axios';
 import { useAuth } from './AuthContext';
 import Layout from './Layout';
 import {
-  ArrowLeft, Calendar, Users, CheckCircle, Clock, Plus, Trash2,
+  ArrowLeft,  Users, CheckCircle, Clock, Plus, Trash2,
 } from 'lucide-react';
 
 export default function ProjectDetail() {
