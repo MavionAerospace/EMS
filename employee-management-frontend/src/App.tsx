@@ -16,7 +16,9 @@ import AdminRequests from './AdminRequests';
 import EmployeeRequests from './EmployeeRequests';
 import Announcements from './Announcements';
 import ToDoList from './ToDoList';
-
+import Projects from './Projects';
+import ProjectDetail from './ProjectDetail';
+import CreateProject from './CreateProject';
 const SPECIAL_EOD_EMAIL = 'accounts@mavionaerospace.com';
 
 function ProtectedRoute({
@@ -53,7 +55,30 @@ function AppRoutes() {
 
       {/* Shared Routes */}
       <Route path="/profile" element={<ProtectedRoute allowedRoles={['admin', 'employee', 'intern', 'special_employee']}><Profile /></ProtectedRoute>} />
-
+      <Route
+  path="/projects"
+  element={
+    <ProtectedRoute allowedRoles={['admin', 'employee', 'intern', 'special_employee', 'admin']}>
+      <Projects />
+    </ProtectedRoute>
+  }
+/>
+<Route
+  path="/projects/:id"
+  element={
+    <ProtectedRoute allowedRoles={['admin', 'employee', 'intern', 'special_employee', 'admin']}>
+      <ProjectDetail />
+    </ProtectedRoute>
+  }
+/>
+<Route
+  path="/admin/projects/new"
+  element={
+    <ProtectedRoute allowedRoles={['admin']}>
+      <CreateProject />
+    </ProtectedRoute>
+  }
+/>
       {/* Admin Routes */}
       <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
       <Route path="/admin/assign-task" element={<ProtectedRoute allowedRoles={['admin']}><AssignTask /></ProtectedRoute>} />
