@@ -123,23 +123,24 @@ export default function EODReports() {
     return (window as any).htmlToImage.toPng;
   };
 
-  const handleDownloadImage = async () => {
+ 
+        const handleDownloadImage = async () => {
     if (!tableRef.current || !canDownload) return;
     setDownloading(true);
     try {
       const toPng = await loadToPng();
       const dataUrl = await toPng(tableRef.current, {
-  cacheBust: true,
-  backgroundColor: '#ffffff',
-  pixelRatio: 2,
-  filter: (node) => {
-    // Hide elements with class "no-export" (like the Edit column)
-    if (node instanceof HTMLElement && node.classList.contains('no-export')) {
-      return false;
-    }
-    return true;
-  },
-});
+        cacheBust: true,
+        backgroundColor: '#ffffff',
+        pixelRatio: 2,
+        filter: (node: HTMLElement) => {
+          // Hide elements with class "no-export" (like the Edit column)
+          if (node instanceof HTMLElement && node.classList.contains('no-export')) {
+            return false;
+          }
+          return true;
+        },
+      });
       const link = document.createElement('a');
       link.download = `EOD-Reports-${selectedDate}.png`;
       link.href = dataUrl;
@@ -151,7 +152,6 @@ export default function EODReports() {
       setDownloading(false);
     }
   };
-
   return (
     <Layout>
       <div className="max-w-7xl mx-auto space-y-6">
