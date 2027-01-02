@@ -12,7 +12,7 @@ import { AttendenceModule } from './attendence/attendence.module.js';
 import { WorklogsModule } from './worklogs/worklogs.module.js';
 import { AnnouncementsModule } from './announcements/announcements.module.js';
 import { DocumentsModule } from './documents/documents.module.js';
-
+import { ProjectsModule } from './projects/projects.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }), // <-- Add this line!
@@ -26,7 +26,7 @@ import { DocumentsModule } from './documents/documents.module.js';
       TodosModule,
      AnnouncementsModule,
      DocumentsModule,
-     
+      ProjectsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
