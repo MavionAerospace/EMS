@@ -27,9 +27,12 @@ export default function Projects() {
     if (token) fetchProjects();
   }, [token]);
 
-  const getProgress = (tasks: any[]) => {
-    if (!tasks || tasks.length === 0) return 0;
-    const done = tasks.filter((t) => t.status === 'completed').length;
+  // Use real project.progress (synced by updates). Fallback to task calculation if missing.
+  const getProgress = (p: any) => {
+    if (typeof p.progress === 'number') return p.progress;
+    const tasks = p.tasks || [];
+    if (tasks.length === 0) return 0;
+    const done = tasks.filter((t: any) => t.status === 'completed').length;
     return Math.round((done / tasks.length) * 100);
   };
 
@@ -73,7 +76,7 @@ export default function Projects() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {projects.map((p) => {
-              const progress = getProgress(p.tasks || []);
+              const progress = getProgress(p);
               return (
                 <Link
                   key={p.id}
