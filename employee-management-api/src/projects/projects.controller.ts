@@ -35,6 +35,12 @@ export class ProjectsController {
     return this.projectsService.update(id, body);
   }
 
+  @Post(':id/updates')
+  @Roles('admin', 'employee', 'intern', 'special_employee')
+  addUpdate(@Param('id') id: string, @Body() body: any, @Request() req: any) {
+    return this.projectsService.addUpdate(id, req.user.userId, req.user.role, body);
+  }
+
   @Post(':id/members')
   @Roles('admin')
   addMember(@Param('id') id: string, @Body() body: { employeeId: string; role?: string }) {
