@@ -129,10 +129,17 @@ export default function EODReports() {
     try {
       const toPng = await loadToPng();
       const dataUrl = await toPng(tableRef.current, {
-        cacheBust: true,
-        backgroundColor: '#ffffff',
-        pixelRatio: 2,
-      });
+  cacheBust: true,
+  backgroundColor: '#ffffff',
+  pixelRatio: 2,
+  filter: (node) => {
+    // Hide elements with class "no-export" (like the Edit column)
+    if (node instanceof HTMLElement && node.classList.contains('no-export')) {
+      return false;
+    }
+    return true;
+  },
+});
       const link = document.createElement('a');
       link.download = `EOD-Reports-${selectedDate}.png`;
       link.href = dataUrl;
