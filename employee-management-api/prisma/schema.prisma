@@ -40,7 +40,7 @@ projectMembers  ProjectMember[]
   reportingToId   String?
   reportingTo     Employee?  @relation("EmployeeManager", fields: [reportingToId], references: [id])
   subordinates    Employee[] @relation("EmployeeManager")
-
+projectUpdates ProjectUpdate[]
   isIntern        Boolean    @default(false)
   mentorId        String?
   mentor          Employee?  @relation("EmployeeMentor", fields: [mentorId], references: [id])
