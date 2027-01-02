@@ -1,8 +1,13 @@
-import { Controller, Post, Body, Get, UseGuards, Request, Param, Patch, Query } from '@nestjs/common';
+import {
+  Controller, Post, Body, Get, UseGuards, Request, Param, Patch, Query,
+  ForbiddenException, BadRequestException,
+} from '@nestjs/common';
 import { WorklogsService } from './worklogs.service.js';
 import { AuthGuard } from '@nestjs/passport';
 import { RolesGuard } from '../auth/roles.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
+
+const ALLOWED_EOD_EDITORS = ['accounts@mavionaerospace.com'];
 
 @Controller('worklogs')
 @UseGuards(AuthGuard('jwt'), RolesGuard)
@@ -31,6 +36,33 @@ export class WorklogsController {
   @Roles('employee', 'intern', 'special_employee', 'admin')
   checkTodayLog(@Request() req: any) {
     return this.worklogsService.checkTodayLog(req.user.userId);
+  }
+
+  @Patch(':id')
+  @Roles('admin', 'employee', 'intern', 'special_employee')
+  async updateLogDetails(
+    @Param('id') id: string,
+    @Body() body: { taskTitle?: string; assignedBy?: string; description?: string; remarks?: string },
+    @Request() req: any,
+  ) {
+    const email = (req.user.email || '').toLowerCase();
+    const isAdmin = req.user.role === 'admin';
+    const isAllowedEditor = ALLOWED_EOD_EDITORS.includes(email);
+
+    if (!isAdmin && !isAllowedEditor) {
+      throw new ForbiddenException('Not allowed to edit EOD reports');
+    }
+
+    if (
+      body.taskTitle !== undefined && !body.taskTitle.trim() ||
+      body.assignedBy !== undefined && !body.assignedBy.trim() ||
+      body.description !== undefined && !body.description.trim() ||
+      body.remarks !== undefined && !body.remarks.trim()
+    ) {
+      throw new BadRequestException('Fields cannot be empty');
+    }
+
+    return this.worklogsService.updateWorkLogDetails(id, body);
   }
 
   @Patch(':id/review')
