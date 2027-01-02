@@ -4,7 +4,7 @@ import { useNavigate, Link, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import {
   LogOut, LayoutDashboard, Users, Briefcase, Calendar, Bell,
-  BarChart2, FileCheck, UserCircle, Clock, Menu, X, ListTodo
+  BarChart2, FileCheck, UserCircle, Clock, Menu, X, ListTodo,FolderKanban
 } from 'lucide-react';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
